@@ -129,7 +129,9 @@ Además de las mejoras anteriores, la entrega final incorpora:
   SHA-256.
 - **IA Groq** (`openai/gpt-oss-120b`) como apoyo, con revisión humana
   registrada.
-- **195 pruebas frontend** y **79 pruebas backend**, ambas con cobertura
+- **Notificaciones reales con Resend**: confirmación al postulante, aviso a
+  analistas, asignación, avance y cierre, con bitácora e ID de proveedor.
+- **202 pruebas frontend** y **95 pruebas backend**, ambas con cobertura
   superior al 85%.
 - **7 ajustes de experiencia:** menos espacios vacíos, filtros unidos en una
   fila, buscadores expandibles, renombre a “Departamento”, logo en el botón

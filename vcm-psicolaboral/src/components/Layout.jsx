@@ -10,6 +10,12 @@ const enlaces = [
   { ruta: "/solicitudes", etiqueta: "Solicitudes", icono: "bi-clipboard2-check" },
   { ruta: "/ofertas", etiqueta: "Ofertas", icono: "bi-megaphone" },
   { ruta: "/postulaciones", etiqueta: "Postulaciones", icono: "bi-folder2-open" },
+  {
+    ruta: "/notificaciones",
+    etiqueta: "Notificaciones",
+    icono: "bi-envelope-paper",
+    soloRoles: ["analista", "jefatura"],
+  },
 ];
 
 export default function Layout() {
@@ -71,7 +77,13 @@ export default function Layout() {
             id="navPrincipal"
           >
             <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-              {enlaces.map((enlace) => (
+              {enlaces
+                .filter(
+                  (enlace) =>
+                    !enlace.soloRoles ||
+                    enlace.soloRoles.includes(perfilActivo),
+                )
+                .map((enlace) => (
                 <li className="nav-item" key={enlace.ruta}>
                   <NavLink
                     to={enlace.ruta}

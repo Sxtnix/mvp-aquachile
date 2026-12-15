@@ -157,6 +157,41 @@ export const DATOS_DEMO = {
   },
 };
 
+export const NOTIFICACIONES_DEMO = [
+  {
+    id: 2,
+    tipo: "postulacion_recibida",
+    etiqueta: "Confirmación al postulante",
+    destinatario: "diegoxmegalala@gmail.com",
+    destinatarioOriginal: "valentina.rojas@correo.cl",
+    asunto: "Recibimos tu postulación a Analista de Calidad · Folio AQ-2026-ABC123",
+    estado: "enviado",
+    proveedor: "Resend",
+    proveedorId: "em_demo_123",
+    solicitudId: 1,
+    postulacionId: 5,
+    error: null,
+    enviadoPor: "Portal público",
+    creadoEn: "2026-12-15T18:33:02.744Z",
+  },
+  {
+    id: 1,
+    tipo: "prueba",
+    etiqueta: "Correo de prueba",
+    destinatario: "diegoxmegalala@gmail.com",
+    destinatarioOriginal: "diegoxmegalala@gmail.com",
+    asunto: "Correo de prueba · AquaChile Reclutamiento",
+    estado: "error",
+    proveedor: "Resend",
+    proveedorId: null,
+    solicitudId: null,
+    postulacionId: null,
+    error: "El dominio no está verificado.",
+    enviadoPor: "Camila Reyes",
+    creadoEn: "2026-12-15T18:30:00.000Z",
+  },
+];
+
 export function crearServicioFalso(overrides = {}) {
   return {
     modo: "api",
@@ -180,6 +215,26 @@ export function crearServicioFalso(overrides = {}) {
     descargarCv: vi
       .fn()
       .mockResolvedValue(new Blob(["pdf"], { type: "application/pdf" })),
+    listarNotificaciones: vi.fn().mockResolvedValue(NOTIFICACIONES_DEMO),
+    estadoCorreos: vi.fn().mockResolvedValue({
+      proveedor: "Resend",
+      configurado: true,
+      habilitado: true,
+      remitente: "AquaChile Reclutamiento <onboarding@resend.dev>",
+      modoPrueba: true,
+      destinatarioPrueba: "diegoxmegalala@gmail.com",
+    }),
+    enviarCorreoPrueba: vi.fn().mockResolvedValue({
+      id: 3,
+      tipo: "prueba",
+      etiqueta: "Correo de prueba",
+      estado: "enviado",
+      destinatario: "diegoxmegalala@gmail.com",
+      destinatarioOriginal: "diegoxmegalala@gmail.com",
+      asunto: "Correo de prueba · AquaChile Reclutamiento",
+      creadoEn: "2026-12-15T19:00:00.000Z",
+      proveedorId: "em_demo_123",
+    }),
     ...overrides,
   };
 }

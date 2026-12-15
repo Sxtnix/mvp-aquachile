@@ -4,7 +4,8 @@ API REST en **Node.js + Express 5** para el MVP de AquaChile. Persiste en
 **PGlite** (PostgreSQL embebido en un directorio local) y puede usar
 **PostgreSQL** en la nube definiendo `DATABASE_URL`. Incluye autenticación
 **JWT con refresh token**, roles, postulaciones con currículum privado,
-evaluaciones, bitácora y análisis de CV con **Groq** como apoyo.
+evaluaciones, bitácora, análisis de CV con **Groq** como apoyo y
+**notificaciones transaccionales reales con Resend**.
 
 ## Requisitos
 
@@ -17,7 +18,7 @@ evaluaciones, bitácora y análisis de CV con **Groq** como apoyo.
 cd backend
 npm install
 cp .env.example .env
-# Edita .env y agrega tu GROQ_API_KEY
+# Edita .env y agrega GROQ_API_KEY y RESEND_API_KEY
 npm run dev
 ```
 
@@ -38,10 +39,14 @@ La API queda en `http://localhost:3001` y la documentación Swagger en
 | `CORS_ORIGIN` | Orígenes permitidos, separados por coma | `http://localhost:5173,...` |
 | `GROQ_API_KEY` | API key de Groq | vacío (IA deshabilitada) |
 | `GROQ_MODEL` | Modelo de Groq | `openai/gpt-oss-120b` |
+| `RESEND_API_KEY` | API key de Resend | vacío (correos omitidos) |
+| `RESEND_FROM` | Remitente validado en Resend | `AquaChile Reclutamiento <onboarding@resend.dev>` |
+| `RESEND_TEST_RECIPIENT` | Modo demostración: redirige todos los correos a esta casilla | vacío |
+| `CORREOS_HABILITADOS` | Activa/desactiva el envío real | `true` |
 | `MAX_CV_BYTES` | Tamaño máximo del CV | `5242880` |
 | `RATE_LIMIT_DISABLED` | Desactiva límites (solo pruebas) | `false` |
 
-> `backend/.env` no se versiona. Nunca subas la API key al repositorio.
+> `backend/.env` no se versiona. Nunca subas las API keys al repositorio.
 
 ## Scripts
 
@@ -94,6 +99,9 @@ tablas y los datos demo si la base está vacía.
 | `GET` | `/api/postulaciones/:id/cv` | Descarga privada del currículum |
 | `GET` | `/api/dashboard` | Métricas del proceso |
 | `GET` | `/api/ia/estado` | Estado de la integración Groq |
+| `GET` | `/api/notificaciones` | Bitácora de correos Resend (ANALISTA/JEFATURA) |
+| `GET` | `/api/notificaciones/estado` | Configuración y modo de Resend |
+| `POST` | `/api/notificaciones/prueba` | Envía un correo de prueba real (ANALISTA) |
 
 La especificación completa está en [`src/docs/openapi.yaml`](src/docs/openapi.yaml)
 y se publica en Swagger UI.
@@ -111,6 +119,33 @@ y se publica en Swagger UI.
 - `helmet`, CORS restringido, rate limit en login y postulaciones públicas.
 - El análisis de IA queda marcado como pendiente hasta que una persona
   registra la revisión.
+- Los correos transaccionales se envían a través de Resend sin adjuntar
+  currículums ni informes; cada envío queda en la tabla `correos` con estado,
+  destinatario e ID de proveedor.
+
+## Notificaciones con Resend
+
+El servicio `src/services/correos.js` compone versiones HTML y texto plano y
+hace `POST` a `https://api.resend.com/emails` con `fetch` y timeout de 15
+segundos. Nunca lanza excepciones: si el proveedor falla, el flujo de
+reclutamiento continúa y el error queda registrado.
+
+| Evento | Tipo | Destinatario |
+|---|---|---|
+| Postulación desde el portal | `postulacion_recibida` | Correo del postulante |
+| Postulación desde el portal | `nueva_postulacion` | Analistas activos |
+| Creación o reasignación de solicitud | `asignacion` | Responsable asignado |
+| Cambio de estado | `cambio_estado` | Correo del candidato |
+| Evaluación con `finalizar=true` | `finalizacion` | Correo del candidato |
+| Verificación manual | `prueba` | Casilla indicada o configurada |
+
+La tabla `correos` guarda `estado` (`enviado`, `error`, `omitido`),
+`destinatario_original` (la dirección real antes del modo demostración),
+`proveedor_id` y el detalle del error. Las respuestas de postulación,
+asignación, cambio de estado y cierre incluyen un resumen `notificaciones`.
+
+En pruebas, `tests/setup.js` limpia `RESEND_API_KEY` y el servicio bloquea
+envíos reales con `NODE_ENV=test`; además, la suite simula `fetch`.
 
 ## IA con Groq
 
@@ -121,11 +156,11 @@ está configurada, la API responde `503` y la interfaz deshabilita el botón.
 
 ## Pruebas
 
-La suite usa PGlite en memoria y mockea Groq, por lo que no consume tokens ni
-modifica la base local. Al cierre de esta entrega:
+La suite usa PGlite en memoria y mockea Groq y Resend, por lo que no consume
+tokens ni envía correos reales. Al cierre de esta entrega:
 
-- **79 pruebas backend**.
-- Cobertura: **98.41% statements, 87.26% branches, 96.99% functions, 98.94% lines**.
+- **95 pruebas backend** en 11 archivos.
+- Cobertura: **98.32% statements, 87.06% branches, 96.51% functions, 98.74% lines**.
 
 ## Despliegue
 

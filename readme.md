@@ -6,8 +6,9 @@ currículums, solicitudes y evaluaciones psicolaborales de AquaChile, con
 autenticación por roles y análisis de IA como apoyo.
 
 > **Etapa actual:** MVP full stack terminado y desplegado localmente.
-> Frontend React + Backend Node/Express + PGlite persistente + Groq.
-> La sesión, los datos y los currículums sobreviven a recargas y reinicios.
+> Frontend React + Backend Node/Express + PGlite persistente + Groq +
+> notificaciones reales con Resend. La sesión, los datos, los currículums y la
+> bitácora de correos sobreviven a recargas y reinicios.
 
 ---
 
@@ -33,7 +34,10 @@ Un MVP que centraliza:
 7. Dashboard con indicadores del proceso.
 8. Análisis de currículum con **Groq**, explicable y con **revisión humana
    obligatoria**.
-9. API REST documentada con Swagger y pruebas automatizadas.
+9. Notificaciones reales por correo con **Resend**: confirmación al postulante,
+   aviso a los analistas, asignación, avance y cierre, con bitácora verificable
+   e ID del proveedor.
+10. API REST documentada con Swagger y pruebas automatizadas.
 
 ## Stack
 
@@ -45,6 +49,7 @@ Un MVP que centraliza:
 | Base de datos | PGlite persistente (local) o PostgreSQL (`DATABASE_URL`) |
 | Autenticación | JWT de acceso + refresh rotativo en cookie HttpOnly |
 | IA | Groq `openai/gpt-oss-120b` |
+| Correo | Resend (API REST `https://api.resend.com/emails`) |
 | Pruebas | Vitest, Testing Library, Supertest |
 | Documentación API | OpenAPI 3 + Swagger UI |
 | Despliegue elegido | Local; Docker/Render como alternativa documentada |
@@ -58,7 +63,7 @@ Requisitos: Node.js 20+ y npm. No hace falta instalar PostgreSQL.
 ```bash
 cd backend
 npm install
-cp .env.example .env          # define GROQ_API_KEY si usarás la IA
+cp .env.example .env          # define GROQ_API_KEY y RESEND_API_KEY
 npm run dev                   # http://localhost:3001
 ```
 
@@ -89,16 +94,19 @@ npm run dev                   # http://localhost:5173
 4. En **Postulaciones**, descarga el CV y revisa la carpeta asignada.
 5. Abre la solicitud creada, genera el análisis de IA y marca la revisión
    humana.
-6. Cambia a la cuenta evaluadora para registrar la evaluación.
-7. Cierra sesión y comprueba que el portal público sigue disponible.
+6. Cambia a la cuenta evaluadora para registrar la evaluación y finalizar el
+   proceso.
+7. Abre **Notificaciones** (analista o jefatura), revisa los correos enviados con
+   su ID de Resend y envía un correo de prueba.
+8. Cierra sesión y comprueba que el portal público sigue disponible.
 
 ## Roles y permisos
 
-| Perfil | Candidatos | Solicitudes | Evaluación | Estado | Ofertas | CV |
-|---|---|---|---|---|---|---|
-| Analista | Crear/editar/eliminar | Crear | Consulta | Consulta | Crear/editar/cerrar | Descargar |
-| Evaluador | Consulta | Solo asignadas | Editar | Cambiar | Consulta | Descargar asignados |
-| Jefatura | Consulta | Consulta | Consulta | Consulta | Consulta | No |
+| Perfil | Candidatos | Solicitudes | Evaluación | Estado | Ofertas | CV | Notificaciones |
+|---|---|---|---|---|---|---|---|
+| Analista | Crear/editar/eliminar | Crear | Consulta | Consulta | Crear/editar/cerrar | Descargar | Ver y enviar prueba |
+| Evaluador | Consulta | Solo asignadas | Editar | Cambiar | Consulta | Descargar asignados | No |
+| Jefatura | Consulta | Consulta | Consulta | Consulta | Consulta | No | Ver |
 
 ## API y seguridad
 
@@ -106,11 +114,15 @@ npm run dev                   # http://localhost:5173
 - `/api/publico` para ofertas y postulaciones con CV.
 - `/api/candidatos`, `/api/ofertas`, `/api/solicitudes`,
   `/api/postulaciones`, `/api/dashboard`, `/api/ia`.
+- `/api/notificaciones` para la bitácora de correos, el estado de Resend y el
+  envío de un correo de prueba real.
 - Validación con Zod, roles en middleware, `helmet`, CORS restringido y rate
   limit en login/postulaciones.
 - CV guardados como `BYTEA` con hash SHA-256, validación de firma real y
   descarga autenticada sin URL pública.
-- La API key de Groq vive solo en `backend/.env` (ignorado por Git).
+- Las API keys de Groq y Resend viven solo en `backend/.env` (ignorado por Git).
+- Los correos transaccionales **nunca adjuntan currículums ni informes**: solo
+  incluyen datos de seguimiento y un enlace al panel interno.
 
 La especificación completa está en
 [`backend/src/docs/openapi.yaml`](backend/src/docs/openapi.yaml).
@@ -146,8 +158,8 @@ Resultados al cierre:
 
 | Suite | Pruebas | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|
-| Frontend | 195 | 94.22% | 86.81% | 93.72% | 96.14% |
-| Backend | 79 | 98.41% | 87.26% | 96.99% | 98.94% |
+| Frontend | 202 | 92.80% | 85.01% | 93.25% | 94.89% |
+| Backend | 95 | 98.32% | 87.06% | 96.51% | 98.74% |
 
 Ambas suites superan el mínimo de **85%** en todas las métricas. El detalle está
 en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
@@ -159,11 +171,11 @@ mvp-aquachile-main/
 ├── backend/
 │   ├── src/
 │   │   ├── routes/          # auth, público, candidatos, ofertas, solicitudes...
-│   │   ├── services/        # CV, IA Groq, tokens
+│   │   ├── services/        # CV, IA Groq, correos Resend, tokens
 │   │   ├── middleware/      # auth, validación, errores
 │   │   ├── db/              # esquema, seed, PGlite/PostgreSQL
 │   │   └── docs/openapi.yaml
-│   ├── tests/               # 79 pruebas con PGlite en memoria
+│   ├── tests/               # 95 pruebas con PGlite en memoria
 │   ├── .env.example
 │   └── README.md
 ├── vcm-psicolaboral/
@@ -171,7 +183,7 @@ mvp-aquachile-main/
 │   │   ├── api/cliente.js   # cliente REST con refresh automático
 │   │   ├── components/      # BarraFiltros, BuscadorExpandible, AnalisisIa...
 │   │   ├── context/         # AppContext + motorEstado
-│   │   ├── pages/           # dashboard, candidatos, ofertas, postulaciones...
+│   │   ├── pages/           # dashboard, candidatos, ofertas, notificaciones...
 │   │   └── assets/          # logo AquaChile
 │   └── ...
 ├── docs/
@@ -211,3 +223,9 @@ sin ella, PGlite usaría un disco efímero.
 Los datos del repositorio son ficticios. No se deben subir currículums reales,
 contraseñas ni claves de API. `backend/.env` y `backend/data/` están excluidos
 del control de versiones.
+
+En demostraciones se puede activar `RESEND_TEST_RECIPIENT`: todos los correos
+se redirigen a una casilla de prueba y la dirección real se conserva en la
+bitácora. Esto permite presentar el flujo completo sin enviar mensajes a
+terceros. En producción se deja vacío y se valida el dominio remitente en
+Resend.

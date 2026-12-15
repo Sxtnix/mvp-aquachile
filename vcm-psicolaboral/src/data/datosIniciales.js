@@ -1,3 +1,9 @@
+function fechaRelativa(dias) {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
+
 export const candidatosIniciales = [
   {
     id: 1,
@@ -295,7 +301,7 @@ export const ofertasIniciales = [
     unidad: "Mantenimiento",
     vacantes: 2,
     fechaPublicacion: "2026-11-01",
-    fechaCierre: "2026-12-15",
+    fechaCierre: fechaRelativa(3),
     estado: "Publicada",
     responsable: "Valeria Ospina",
     descripcion:
@@ -311,7 +317,7 @@ export const ofertasIniciales = [
     unidad: "Calidad",
     vacantes: 1,
     fechaPublicacion: "2026-11-03",
-    fechaCierre: "2026-12-05",
+    fechaCierre: fechaRelativa(45),
     estado: "Publicada",
     responsable: "Héctor Bustos",
     descripcion:
@@ -327,7 +333,7 @@ export const ofertasIniciales = [
     unidad: "Logística",
     vacantes: 3,
     fechaPublicacion: "2026-11-05",
-    fechaCierre: "2026-11-30",
+    fechaCierre: fechaRelativa(60),
     estado: "Publicada",
     responsable: "Ignacia Ferrer",
     descripcion:
@@ -359,7 +365,7 @@ export const ofertasIniciales = [
     unidad: "Calidad",
     vacantes: 1,
     fechaPublicacion: "2026-11-08",
-    fechaCierre: "2026-12-20",
+    fechaCierre: fechaRelativa(90),
     estado: "Publicada",
     responsable: "Héctor Bustos",
     descripcion:

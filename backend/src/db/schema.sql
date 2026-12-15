@@ -147,6 +147,27 @@ CREATE TABLE IF NOT EXISTS analisis_ia (
   creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS correos (
+  id SERIAL PRIMARY KEY,
+  tipo TEXT NOT NULL,
+  destinatario TEXT NOT NULL DEFAULT '',
+  destinatario_original TEXT NOT NULL DEFAULT '',
+  asunto TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'omitido'
+    CHECK (estado IN ('enviado', 'error', 'omitido')),
+  proveedor TEXT NOT NULL DEFAULT 'Resend',
+  proveedor_id TEXT,
+  solicitud_id INTEGER REFERENCES solicitudes(id) ON DELETE SET NULL,
+  postulacion_id INTEGER REFERENCES postulaciones(id) ON DELETE SET NULL,
+  error TEXT,
+  enviado_por TEXT NOT NULL DEFAULT 'Sistema',
+  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_correos_creado ON correos(creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_correos_tipo ON correos(tipo);
+CREATE INDEX IF NOT EXISTS idx_correos_estado ON correos(estado);
+CREATE INDEX IF NOT EXISTS idx_correos_solicitud ON correos(solicitud_id);
 CREATE INDEX IF NOT EXISTS idx_solicitudes_estado ON solicitudes(estado);
 CREATE INDEX IF NOT EXISTS idx_solicitudes_responsable ON solicitudes(responsable);
 CREATE INDEX IF NOT EXISTS idx_ofertas_estado ON ofertas(estado);

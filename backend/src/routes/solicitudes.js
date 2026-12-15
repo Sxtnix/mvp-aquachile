@@ -14,6 +14,11 @@ import {
   aSolicitud,
 } from "../lib/serializers.js";
 import { analizarConGroq, extraerTexto } from "../services/ia.js";
+import {
+  notificarAsignacion,
+  notificarCambioEstado,
+  notificarFinalizacion,
+} from "../services/correos.js";
 
 const fechaISO = z
   .string()
@@ -239,7 +244,19 @@ export function solicitudesRouter() {
         responsable,
       );
       const detalle = await cargarAutorizada(db, req.usuario, rows[0].id);
-      res.status(201).json({ datos: aSolicitud(detalle) });
+      const notificaciones = await notificarAsignacion(db, {
+        solicitud: detalle,
+        responsable,
+        asignadoPor: req.usuario.nombre,
+      });
+      res.status(201).json({
+        datos: aSolicitud(detalle),
+        notificaciones: notificaciones.map((correo) => ({
+          tipo: correo.tipo,
+          estado: correo.estado,
+          destinatario: correo.destinatario_original,
+        })),
+      });
     }),
   );
 
@@ -285,7 +302,22 @@ export function solicitudesRouter() {
         req.usuario.nombre,
       );
       const detalle = await cargarAutorizada(db, req.usuario, req.params.id);
-      res.json({ datos: aSolicitud(detalle) });
+      const notificaciones =
+        detalle.responsable !== actual.responsable
+          ? await notificarAsignacion(db, {
+              solicitud: detalle,
+              responsable: detalle.responsable,
+              asignadoPor: req.usuario.nombre,
+            })
+          : [];
+      res.json({
+        datos: aSolicitud(detalle),
+        notificaciones: notificaciones.map((correo) => ({
+          tipo: correo.tipo,
+          estado: correo.estado,
+          destinatario: correo.destinatario_original,
+        })),
+      });
     }),
   );
 
@@ -309,7 +341,19 @@ export function solicitudesRouter() {
         req.usuario.nombre,
       );
       const detalle = await cargarAutorizada(db, req.usuario, req.params.id);
-      res.json({ datos: aSolicitud(detalle) });
+      const notificaciones = await notificarCambioEstado(db, {
+        solicitud: detalle,
+        estadoAnterior: actual.estado,
+        cambiadoPor: req.usuario.nombre,
+      });
+      res.json({
+        datos: aSolicitud(detalle),
+        notificaciones: notificaciones.map((correo) => ({
+          tipo: correo.tipo,
+          estado: correo.estado,
+          destinatario: correo.destinatario_original,
+        })),
+      });
     }),
   );
 
@@ -386,6 +430,7 @@ export function solicitudesRouter() {
       );
 
       const nuevoEstado = e.finalizar ? "Finalizada" : actual.estado;
+      let notificaciones = [];
       if (nuevoEstado !== actual.estado) {
         await db.query(
           `UPDATE solicitudes SET estado = $1, fecha_informe = $2 WHERE id = $3`,
@@ -402,10 +447,22 @@ export function solicitudesRouter() {
           nuevoEstado,
           req.usuario.nombre,
         );
+        if (nuevoEstado === "Finalizada") {
+          notificaciones = await notificarFinalizacion(db, {
+            solicitud: { ...actual, estado: nuevoEstado },
+            evaluacion: rows[0],
+            finalizadoPor: req.usuario.nombre,
+          });
+        }
       }
 
       res.json({
         datos: aEvaluacion(rows[0]),
+        notificaciones: notificaciones.map((correo) => ({
+          tipo: correo.tipo,
+          estado: correo.estado,
+          destinatario: correo.destinatario_original,
+        })),
         mensaje: e.finalizar
           ? "Evaluación guardada y solicitud finalizada."
           : "Evaluación guardada correctamente.",

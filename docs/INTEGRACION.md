@@ -140,11 +140,15 @@ en `/api/docs`. Resumen:
 - `GET /api/postulaciones/:id/cv`
 - `GET /api/dashboard`
 - `GET /api/ia/estado`
+- `GET /api/notificaciones` (`limite`, `tipo`, `estado`, `q`)
+- `GET /api/notificaciones/estado`
+- `POST /api/notificaciones/prueba`
 
 Errores: `400` datos inválidos, `401` sin sesión, `403` sin permisos, `404`
 no encontrado, `409` conflicto (duplicado u oferta con postulaciones), `413`
 archivo demasiado grande, `422` archivo/formato no analizable, `429` rate
-limit, `500` error interno, `502/503` fallo o ausencia de IA.
+limit, `500` error interno, `502` fallo del proveedor (IA o Resend) y `503`
+servicio no configurado.
 
 ## 6. Modelo de datos
 
@@ -161,6 +165,7 @@ limit, `500` error interno, `502/503` fallo o ausencia de IA.
 | `evaluaciones` | Resultado, categoría, observaciones y evaluador |
 | `bitacora` | Trazabilidad de cada cambio de estado |
 | `analisis_ia` | Resultado estructurado de Groq y revisión humana |
+| `correos` | Bitácora de envíos con Resend: tipo, destinatario, estado, ID de proveedor y error |
 
 Estados de oferta: **Borrador → Publicada → Cerrada**.
 Estados de solicitud: **Pendiente → En proceso → Finalizada**.
@@ -180,7 +185,56 @@ Estados de solicitud: **Pendiente → En proceso → Finalizada**.
 5. No existe una URL pública ni un directorio estático con los CV. El archivo
    nunca se escribe con un nombre controlado por el usuario.
 
-## 8. Integración con Groq
+## 8. Notificaciones reales con Resend
+
+La plataforma envía correos transaccionales reales mediante la API REST de
+Resend (`POST https://api.resend.com/emails`). No se agregó SDK: se usa `fetch`
+nativo con timeout de 15 segundos y las credenciales viven solo en
+`backend/.env`.
+
+| Evento | Tipo | Destinatario |
+|---|---|---|
+| Postulación desde el portal | `postulacion_recibida` | Correo del postulante |
+| Postulación desde el portal | `nueva_postulacion` | Analistas activos |
+| Creación o reasignación de solicitud | `asignacion` | Responsable asignado (resuelto por nombre de usuario) |
+| Cambio de estado de la solicitud | `cambio_estado` | Correo del candidato |
+| Evaluación guardada con `finalizar=true` | `finalizacion` | Correo del candidato |
+| Verificación manual desde el panel | `prueba` | Casilla indicada o la configurada |
+
+Variables:
+
+```env
+RESEND_API_KEY=re_...
+RESEND_FROM=AquaChile Reclutamiento <onboarding@resend.dev>
+RESEND_TEST_RECIPIENT=correo-de-prueba@dominio.cl
+CORREOS_HABILITADOS=true
+```
+
+Flujo de envío:
+
+1. Se construye una versión HTML y otra en texto plano con las plantillas de
+   `src/services/correos.js`; todos los valores se escapan antes de insertarse.
+2. Se hace `POST` a Resend con remitente, destinatario, asunto, HTML y texto.
+   **Nunca se adjuntan currículums ni informes psicolaborales.**
+3. El resultado se registra siempre en `correos`: `enviado`, `error` u
+   `omitido`, junto con el `proveedor_id` de Resend, el mensaje de error y la
+   solicitud/postulación asociada.
+4. `enviarCorreo` no lanza excepciones: un fallo de correo no bloquea la
+   postulación, asignación o evaluación. Las respuestas incluyen
+   `notificaciones` con el estado resumido.
+5. Si `RESEND_TEST_RECIPIENT` tiene valor, **todos** los correos se redirigen a
+   esa casilla y se conserva la dirección real en `destinatario_original`.
+   Este modo es solo para demostración; en producción se deja vacío.
+6. Las pruebas automáticas borran la API key en `tests/setup.js` y, además, el
+   servicio bloquea envíos reales cuando `NODE_ENV=test`; los tests simulan
+   `fetch` y verifican éxito, error, omisión y ausencia de adjuntos.
+
+La bitácora se consulta en `GET /api/notificaciones` (ANALISTA y JEFATURA) y en
+la pantalla **Notificaciones** del frontend. `POST /api/notificaciones/prueba`
+envía un correo real y devuelve el ID de Resend, lo que permite verificar la
+integración de extremo a extremo.
+
+## 9. Integración con Groq
 
 - `GROQ_API_KEY` y `GROQ_MODEL` viven solo en `backend/.env`.
 - `src/services/ia.js` extrae texto con `pdf-parse` (PDF) o `mammoth` (DOCX).
@@ -196,7 +250,7 @@ Estados de solicitud: **Pendiente → En proceso → Finalizada**.
 - Si no hay key, el endpoint responde `503` y el botón de la interfaz queda
   deshabilitado con instrucciones.
 
-## 9. Ajustes de experiencia solicitados
+## 10. Ajustes de experiencia solicitados
 
 | Ajuste del TXT | Implementación |
 |---|---|
@@ -208,11 +262,12 @@ Estados de solicitud: **Pendiente → En proceso → Finalizada**.
 | Logo AquaChile en botón hamburguesa | `Layout` incluye el logo dentro de `navbar-toggler` y en la marca; `PortalLayout` también usa el logo |
 | Rellenar zonas vacías | Panel de IA, detalle de oferta con funciones/beneficios/sueldo, tabla de postulaciones con carpeta y CV, resumen y ayudas contextuales |
 
-## 10. Configuración y operación
+## 11. Configuración y operación
 
 - CORS restringido por `CORS_ORIGIN` y `credentials: true`.
 - `helmet` para cabeceras, `express.json` con límite de 12 MB.
 - Rate limit en login (20/15 min) y postulaciones públicas (30/hora).
 - PGlite se crea y migra al iniciar; el seed es idempotente.
 - Con `DATABASE_URL` se usa PostgreSQL y el mismo esquema.
-- Logs de arranque indican puerto, motor de base y estado de Groq.
+- Logs de arranque indican puerto, motor de base, estado de Groq y estado de
+  las notificaciones por correo.

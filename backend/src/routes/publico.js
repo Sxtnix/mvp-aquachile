@@ -10,6 +10,7 @@ import {
 } from "../middleware/errors.js";
 import { aOferta } from "../lib/serializers.js";
 import { codigoCarpeta, validarArchivoCv } from "../services/cv.js";
+import { notificarPostulacionPublica } from "../services/correos.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -237,6 +238,14 @@ export function publicoRouter() {
         };
       });
 
+      const notificaciones = await notificarPostulacionPublica(db, {
+        candidato,
+        oferta,
+        postulacion: creada.postulacion,
+        solicitud: creada.solicitud,
+        carpeta: creada.carpeta,
+      });
+
       res.status(201).json({
         datos: {
           id: creada.postulacion.id,
@@ -262,6 +271,10 @@ export function publicoRouter() {
           },
           mensaje:
             "Postulación recibida. El equipo de Reclutamiento y Selección revisará tus antecedentes.",
+          notificaciones: notificaciones.map((correo) => ({
+            tipo: correo.tipo,
+            estado: correo.estado,
+          })),
         },
       });
     }),

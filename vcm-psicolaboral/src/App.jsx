@@ -7,6 +7,7 @@ import CandidatosPage from "./pages/CandidatosPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import NoEncontradaPage from "./pages/NoEncontradaPage.jsx";
+import NotificacionesPage from "./pages/NotificacionesPage.jsx";
 import OfertaFormPage from "./pages/OfertaFormPage.jsx";
 import OfertasPage from "./pages/OfertasPage.jsx";
 import PortalOfertasPage from "./pages/PortalOfertasPage.jsx";
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/ofertas/nueva" element={<OfertaFormPage />} />
         <Route path="/ofertas/:id" element={<OfertaFormPage />} />
         <Route path="/postulaciones" element={<PostulacionesPage />} />
+        <Route path="/notificaciones" element={<NotificacionesPage />} />
         <Route path="*" element={<NoEncontradaPage />} />
       </Route>
     </Routes>

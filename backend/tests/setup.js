@@ -3,4 +3,7 @@ process.env.RATE_LIMIT_DISABLED = "true";
 process.env.JWT_SECRET = "test-access-secret";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret";
 process.env.GROQ_API_KEY = "";
+process.env.RESEND_API_KEY = "";
+process.env.RESEND_TEST_RECIPIENT = "";
+process.env.CORREOS_HABILITADOS = "true";
 process.env.CORS_ORIGIN = "http://localhost:5173";

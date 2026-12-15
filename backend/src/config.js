@@ -27,6 +27,13 @@ export const config = {
   groqModel: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   groqUrl:
     process.env.GROQ_URL || "https://api.groq.com/openai/v1/chat/completions",
+  resendApiKey: process.env.RESEND_API_KEY || "",
+  resendFrom:
+    process.env.RESEND_FROM ||
+    "AquaChile Reclutamiento <onboarding@resend.dev>",
+  resendUrl: process.env.RESEND_URL || "https://api.resend.com/emails",
+  resendTestRecipient: process.env.RESEND_TEST_RECIPIENT || "",
+  correosHabilitados: process.env.CORREOS_HABILITADOS !== "false",
   cookieSecure: process.env.COOKIE_SECURE === "true",
   maxCvBytes: Number(process.env.MAX_CV_BYTES || 5 * 1024 * 1024),
   rateLimitDisabled: process.env.RATE_LIMIT_DISABLED === "true",

@@ -94,6 +94,11 @@ JWT_REFRESH_SECRET=...
 CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
 GROQ_API_KEY=gsk_...
 GROQ_MODEL=openai/gpt-oss-120b
+RESEND_API_KEY=re_...
+RESEND_FROM=AquaChile Reclutamiento <onboarding@resend.dev>
+# Modo demostración: redirige todos los correos a esta casilla. Vacío en producción.
+RESEND_TEST_RECIPIENT=correo-de-prueba@dominio.cl
+CORREOS_HABILITADOS=true
 ```
 
 `backend/.env` está excluido por `.gitignore`. La API key nunca debe
@@ -117,7 +122,8 @@ npm run build
 
 Smoke test manual recomendado:
 
-1. `GET /api/health` responde `ok` y `baseDatos: pglite`.
+1. `GET /api/health` responde `ok`, `baseDatos: pglite` y
+   `correosConfigurados: true`.
 2. Login del analista y recarga de página: la sesión se recupera con la cookie
    de refresh.
 3. Crear una oferta en borrador y publicarla.
@@ -125,7 +131,9 @@ Smoke test manual recomendado:
 5. Ver la postulación en **Postulaciones**, descargar el CV y comprobar que la
    carpeta lógica aparece en la tabla.
 6. Generar el análisis con IA y marcar la revisión humana.
-7. Cerrar sesión y comprobar que el acceso interno vuelve al login.
+7. Abrir **Notificaciones**, comprobar los correos generados y enviar uno de
+   prueba; verificar el ID de Resend y el estado **enviado**.
+8. Cerrar sesión y comprobar que el acceso interno vuelve al login.
 
 ## Alternativa en contenedor o nube
 
@@ -145,12 +153,15 @@ Para Render es imprescindible definir `DATABASE_URL` con un PostgreSQL externo
 (Neon, Supabase o Render PostgreSQL). Sin ella, PGlite usaría un disco efímero
 y los datos se perderían en cada redeploy. Además hay que configurar
 `CORS_ORIGIN` con el dominio del frontend, `COOKIE_SECURE=true` y cargar
-`GROQ_API_KEY` como secreto.
+`GROQ_API_KEY` y `RESEND_API_KEY` como secretos. En producción deja
+`RESEND_TEST_RECIPIENT` vacío y valida el dominio remitente en Resend.
 
 ## Limitaciones conocidas
 
 - PGlite es mono-proceso; no está pensado para múltiples instancias.
-- El envío de correos de confirmación es simulado en la interfaz.
+- La entrega de correos depende de la validez de la API key, del remitente
+  validado y de la cuota de Resend; los fallos quedan registrados sin bloquear
+  el proceso.
 - El análisis de IA requiere conexión y cuota de Groq; si falla, el flujo
   manual de evaluación sigue operativo.
 - El frontend de producción (`dist/`) debe servirse con un servidor estático o

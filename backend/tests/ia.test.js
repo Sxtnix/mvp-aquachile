@@ -14,10 +14,7 @@ import {
 } from "../src/services/cv.js";
 import { crearEntorno, iniciarSesion } from "./helpers.js";
 
-const PDF_REAL = new URL(
-  "../../implementar a Aquachile/DSY1104_Evaluacion_Parcial_3_AquaChile.pdf",
-  import.meta.url,
-);
+const PDF_REAL = new URL("./fixtures/cv-ejemplo.pdf", import.meta.url);
 const DOCX = new URL("./fixtures/cv-ejemplo.docx", import.meta.url);
 
 const analisisDemo = {

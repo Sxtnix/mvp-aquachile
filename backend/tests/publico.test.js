@@ -4,10 +4,7 @@ import { crearEntorno, PDF_MINIMO } from "./helpers.js";
 
 let entorno;
 
-const PDF_REAL = new URL(
-  "../../implementar a Aquachile/DSY1104_Evaluacion_Parcial_3_AquaChile.pdf",
-  import.meta.url,
-);
+const PDF_REAL = new URL("./fixtures/cv-ejemplo.pdf", import.meta.url);
 
 beforeAll(async () => {
   entorno = await crearEntorno();
@@ -185,7 +182,7 @@ describe("portal público", () => {
     });
     expect(vencida.status).toBe(409);
     await entorno.db.query(
-      "UPDATE ofertas SET fecha_cierre = '2026-12-05' WHERE id = 2",
+      "UPDATE ofertas SET fecha_cierre = '2027-04-30' WHERE id = 2",
     );
   });
 

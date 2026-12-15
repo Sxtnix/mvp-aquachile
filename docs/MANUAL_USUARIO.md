@@ -132,6 +132,9 @@ La descarga exige sesión y permisos. El evaluador solo puede descargar CV de
 candidatos con una solicitud asignada a su nombre. El archivo se entrega como
 adjunto y no tiene URL pública.
 
+Al registrar una postulación, el portal envía automáticamente una confirmación
+al postulante y un aviso a los analistas (ver sección 14).
+
 ## 8. Solicitudes de evaluación
 
 ### Crear (Analista)
@@ -217,12 +220,49 @@ Consideraciones:
 | “No hay conexión” o pantalla vacía | Verifica `backend`: `npm run dev` en el puerto 3001 |
 | La sesión no se recupera | Revisa que el navegador acepte cookies de `localhost` |
 | El botón de IA está deshabilitado | Configura `GROQ_API_KEY` en `backend/.env` y reinicia |
+| No llegan correos | Revisa `RESEND_API_KEY`, el remitente validado y la pantalla **Notificaciones** |
+| Un correo aparece como **omitido** | Falta la API key, las notificaciones están deshabilitadas o no hay destinatario |
+| Un correo aparece con **error** | Revisa el detalle de Resend (dominio, cuota, destinatario inválido) |
 | “Sin permisos” | La cuenta no tiene el rol o la solicitud no está asignada |
 | No puedo eliminar una oferta | Tiene postulaciones: ciérrala en su lugar |
 | El CV no se adjunta | Usa PDF/DOC/DOCX real, menor a 5 MB |
 | Los datos volvieron al inicio | Se eliminó `backend/data/aquachile` o se está en modo demo |
 
-## 14. Detener la aplicación
+## 14. Notificaciones por correo (Resend)
+
+La plataforma envía correos reales con Resend. No es necesario activar nada
+desde la interfaz: los envíos se disparan con el flujo de reclutamiento.
+
+| Acción | Correo que se envía |
+|---|---|
+| Postular desde el portal | Confirmación con folio, cargo y fecha al postulante; aviso de nueva postulación a los analistas |
+| Crear o reasignar una solicitud | Aviso al responsable asignado con prioridad, estado y fecha de entrevista |
+| Cambiar el estado de una solicitud | Aviso al candidato con el nuevo estado |
+| Guardar la evaluación con **Finalizar** | Correo de cierre al candidato, sin resultados psicolaborales |
+
+Pantalla **Notificaciones** (Analista y Jefatura):
+
+1. Muestra la bitácora con fecha, tipo, destinatario, asunto, estado y el ID
+   que entrega Resend.
+2. Permite filtrar por tipo y estado y actualizar la lista.
+3. El analista puede pulsar **Enviar correo de prueba**; si deja el destinatario
+   vacío se usa la casilla configurada en el backend. Si Resend acepta el
+   envío, verás el ID y el registro aparecerá como **enviado**.
+4. Los estados posibles son **enviado**, **error** (con el detalle del
+   proveedor) y **omitido** (falta API key, notificaciones deshabilitadas o sin
+   destinatario).
+
+Consideraciones:
+
+- Los correos **no incluyen currículums ni informes psicolaborales adjuntos**.
+- Si el backend está en modo demostración (`RESEND_TEST_RECIPIENT`), todos los
+  correos se redirigen a esa casilla, pero se conserva el destinatario real en
+  la bitácora.
+- Un error de correo nunca cancela la postulación, asignación o evaluación.
+- La configuración (`RESEND_API_KEY`, remitente y casilla de prueba) vive solo
+  en `backend/.env` y no debe compartirse ni subirse al repositorio.
+
+## 15. Detener la aplicación
 
 En cada terminal, pulsa `Ctrl+C`. Los datos quedan en
 `backend/data/aquachile`. Para reiniciar la demo desde cero, detén el backend y

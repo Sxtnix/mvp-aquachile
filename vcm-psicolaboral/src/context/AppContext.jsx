@@ -72,6 +72,8 @@ export function AppProvider({ children, servicio = null }) {
   const [cargandoSesion, setCargandoSesion] = useState(Boolean(servicio));
   const [errorSync, setErrorSync] = useState("");
   const [notificacion, setNotificacion] = useState("");
+  const [notificaciones, setNotificaciones] = useState([]);
+  const [estadoCorreo, setEstadoCorreo] = useState(null);
   const montado = useRef(true);
 
   useEffect(() => {
@@ -387,6 +389,41 @@ export function AppProvider({ children, servicio = null }) {
     [servicio],
   );
 
+  const cargarNotificaciones = useCallback(
+    async (filtros = {}) => {
+      if (!servicio?.listarNotificaciones) {
+        setNotificaciones([]);
+        return [];
+      }
+      const datos = await servicio.listarNotificaciones(filtros);
+      if (montado.current) setNotificaciones(datos);
+      return datos;
+    },
+    [servicio],
+  );
+
+  const cargarEstadoCorreo = useCallback(async () => {
+    if (!servicio?.estadoCorreos) return null;
+    const datos = await servicio.estadoCorreos();
+    if (montado.current) setEstadoCorreo(datos);
+    return datos;
+  }, [servicio]);
+
+  const enviarCorreoPrueba = useCallback(
+    async (para = "") => {
+      if (!servicio?.enviarCorreoPrueba) {
+        throw new Error("El envío de correos requiere el backend conectado.");
+      }
+      const registro = await servicio.enviarCorreoPrueba(para);
+      await cargarNotificaciones();
+      setNotificacion(
+        `Correo de prueba enviado a ${registro.destinatario || para}.`,
+      );
+      return registro;
+    },
+    [servicio, cargarNotificaciones],
+  );
+
   const valor = useMemo(
     () => ({
       candidatos: estado.candidatos,
@@ -397,6 +434,8 @@ export function AppProvider({ children, servicio = null }) {
       ofertas: estado.ofertas,
       postulaciones: estado.postulaciones,
       iaEstado: estado.iaEstado,
+      notificaciones,
+      estadoCorreo,
       perfil,
       perfilActivo,
       usuario,
@@ -416,6 +455,9 @@ export function AppProvider({ children, servicio = null }) {
       analizarIa: analizarIaSolicitud,
       revisarIa: revisarIaSolicitud,
       descargarCv,
+      cargarNotificaciones,
+      cargarEstadoCorreo,
+      enviarCorreoPrueba,
       recargar,
       obtenerCandidato: (id) =>
         estado.candidatos.find((candidato) => candidato.id === Number(id)),
@@ -439,6 +481,8 @@ export function AppProvider({ children, servicio = null }) {
     [
       estado,
       solicitudesVisibles,
+      notificaciones,
+      estadoCorreo,
       perfil,
       perfilActivo,
       usuario,
@@ -455,6 +499,9 @@ export function AppProvider({ children, servicio = null }) {
       analizarIaSolicitud,
       revisarIaSolicitud,
       descargarCv,
+      cargarNotificaciones,
+      cargarEstadoCorreo,
+      enviarCorreoPrueba,
       recargar,
     ],
   );

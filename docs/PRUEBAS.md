@@ -31,24 +31,24 @@ La cobertura HTML se genera en `coverage/` de cada proyecto.
 ## 3. Resultado frontend
 
 ```
-Test Files  25 passed (25)
-     Tests  195 passed (195)
+Test Files  26 passed (26)
+     Tests  202 passed (202)
 ```
 
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |   94.22 |    86.81 |   93.72 |   96.14
+All files          |    92.8 |    85.01 |   93.25 |   94.89
  src/api           |   98.26 |    93.75 |     100 |     100
- src/components    |   95.74 |    90.21 |   90.47 |   97.72
- src/context       |   95.6 |    82.74 |     100 |   98.26
- src/pages         |    90.9 |    82.46 |    87.5 |   93.25
+ src/components    |   95.78 |    90.32 |   90.69 |   97.75
+ src/context       |   94.52 |    81.04 |     100 |   97.22
+ src/pages         |   91.05 |    81.81 |   88.88 |   93.41
  src/utils         |   94.88 |    92.44 |     100 |   95.43
 
-Statements   : 94.22% (1044/1108)
-Branches     : 86.81% (994/1145)
-Functions    : 93.72% (284/303)
-Lines        : 96.14% (973/1012)
+Statements   : 92.8% (1135/1223)
+Branches     : 85.01% (1061/1248)
+Functions    : 93.25% (304/326)
+Lines        : 94.89% (1060/1117)
 ```
 
 Cumple el mínimo de 85% en las cuatro métricas.
@@ -91,6 +91,9 @@ Cumple el mínimo de 85% en las cuatro métricas.
 - Postulación: validaciones, archivo real, folio, carpeta y oferta no
   disponible.
 - Postulaciones: tabla, carpeta, descarga, error de descarga y modo local.
+- Notificaciones: bitácora Resend, resumen, filtros, envío de prueba,
+  destinatario opcional, error de envío, restricción para evaluador y modo
+  local sin backend.
 - Solicitudes: creación, permisos, fechas, evaluación, bitácora, cambio de
   estado y detalle con CV/IA.
 - IA: análisis completo, generación, revisión humana, errores, IA no
@@ -107,19 +110,19 @@ Cumple el mínimo de 85% en las cuatro métricas.
 ## 4. Resultado backend
 
 ```
-Test Files  9 passed (9)
-     Tests  79 passed (79)
+Test Files  11 passed (11)
+     Tests  95 passed (95)
 ```
 
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |   98.41 |    87.26 |   96.99 |   98.94
+All files          |   98.32 |    87.06 |   96.51 |   98.74
 
-Statements   : 98.41%
-Branches     : 87.26%
-Functions    : 96.99%
-Lines        : 98.94%
+Statements   : 98.32% (823/837)
+Branches     : 87.06% (471/541)
+Functions    : 96.51% (166/172)
+Lines        : 98.74% (788/798)
 ```
 
 Cumple el mínimo de 85% en las cuatro métricas.
@@ -145,6 +148,11 @@ Cumple el mínimo de 85% en las cuatro métricas.
 - **IA:** estado de configuración, generación con Groq mockeado, consulta,
   revisión humana, falta de key (`503`), solicitud sin CV (`422`) y permisos.
 - **Dashboard:** métricas globales, filtrado del evaluador, jefatura y salud.
+- **Notificaciones Resend:** confirmación al postulante, aviso a analistas,
+  asignación, avance y cierre; registro de estados `enviado`, `error` y
+  `omitido`; ID de proveedor; fallo de red y de base sin bloquear el flujo;
+  correo de prueba; filtros de bitácora; permisos ANALISTA/JEFATURA; ausencia
+  de adjuntos y de contenido del CV en el cuerpo del correo.
 - **Infraestructura:** migración y seed idempotente, PGlite en memoria y en
   disco, transacciones commit/rollback, serializadores y OpenAPI.
 - **Errores:** ruta inexistente, JSON malformado, CORS permitido/rechazado y
@@ -155,7 +163,7 @@ Cumple el mínimo de 85% en las cuatro métricas.
 Se levantó el backend con PGlite persistente y se verificó:
 
 1. `GET /api/health` → `estado: ok`, `baseDatos: pglite`,
-   `iaConfigurada: true`.
+   `iaConfigurada: true`, `correosConfigurados: true`.
 2. Login del analista → access token y usuario correcto.
 3. `GET /api/dashboard` → métricas y solicitudes.
 4. Postulación pública con un **PDF real** de 204.820 bytes:
@@ -169,13 +177,32 @@ Se levantó el backend con PGlite persistente y se verificó:
    `Content-Disposition: attachment` y `Cache-Control: private, no-store`.
 8. Limpieza del candidato de prueba.
 
-La prueba confirma el flujo completo frontend-backend-base-IA-CV sin exponer la
-API key en el repositorio.
+### Verificación real de Resend (15/12/2026)
+
+Con `RESEND_API_KEY` cargada solo en `backend/.env` y
+`RESEND_TEST_RECIPIENT=diegoxmegalala@gmail.com`, se ejecutó:
+
+1. `POST /api/notificaciones/prueba` → `estado: enviado`,
+   ID Resend `01a27afa-b693-7bde-82be-d217d7d77e3a`.
+2. Postulación pública de prueba (`AQ-2026-2C16E0`) → confirmación al
+   postulante (`01a27afa-f8d2-7eab-9335-ad571db7db26`) y aviso al analista
+   (`01a27afa-f980-788d-a7db-848ed85ae3a0`).
+3. Asignación a la evaluadora → `01a27afa-fa4c-7758-8091-07d7f1d4e137`.
+4. Cambio a **En proceso** → `01a27afa-fb03-7046-a2a4-f4c759f29da3`.
+5. Evaluación con `finalizar=true` → cierre
+   `01a27afa-fc29-7193-bb96-dcc2fd0f445e`.
+6. `GET /api/notificaciones` mostró los seis registros en estado `enviado`,
+   con destinatario real conservado en `destinatarioOriginal`.
+
+Los seis correos fueron aceptados por Resend y quedaron registrados en la
+tabla `correos`; la entrega final en la casilla puede comprobarse en Gmail con
+los asuntos y fechas correspondientes. La prueba confirma el flujo completo
+frontend-backend-base-IA-CV-correo sin exponer la API key en el repositorio.
 
 ## 6. Decisiones de prueba
 
-- Los tests automatizados de IA **mockean `fetch`**, por lo que no consumen
-  tokens ni dependen de internet.
+- Los tests automatizados de IA y de correo **mockean `fetch`**, por lo que no
+  consumen tokens ni envían correos reales.
 - El backend usa PGlite en memoria por archivo de prueba, garantizando
   aislamiento y velocidad.
 - El frontend prueba el modo API con un servicio falso inyectado y conserva
@@ -193,4 +220,6 @@ API key en el repositorio.
   escaneados como imagen pueden producir resultados limitados.
 - No se automatizó un navegador real (E2E con Playwright); se cubrió con
   Testing Library y pruebas de humo manuales.
-- El envío de correos es simulado.
+- La entrega final de Resend depende de que el dominio/remitente esté validado
+  en la cuenta y de la cuota disponible; el sistema registra el error y no
+  bloquea el proceso de reclutamiento.

@@ -42,7 +42,7 @@ const ofertas = [
     modalidad: "Presencial",
     vacantes: 2,
     fechaPublicacion: "2026-11-01",
-    fechaCierre: "2026-12-15",
+    fechaCierre: "2027-03-31",
     estado: "Publicada",
     responsable: "Valeria Ospina",
     descripcion:
@@ -63,7 +63,7 @@ const ofertas = [
     modalidad: "Híbrida",
     vacantes: 1,
     fechaPublicacion: "2026-11-03",
-    fechaCierre: "2026-12-05",
+    fechaCierre: "2027-04-30",
     estado: "Publicada",
     responsable: "Camila Reyes",
     descripcion:
@@ -84,7 +84,7 @@ const ofertas = [
     modalidad: "Presencial",
     vacantes: 3,
     fechaPublicacion: "2026-11-05",
-    fechaCierre: "2026-11-30",
+    fechaCierre: "2027-05-31",
     estado: "Publicada",
     responsable: "Camila Reyes",
     descripcion:
@@ -126,7 +126,7 @@ const ofertas = [
     modalidad: "Híbrida",
     vacantes: 1,
     fechaPublicacion: null,
-    fechaCierre: "2026-12-20",
+    fechaCierre: "2027-06-30",
     estado: "Borrador",
     responsable: "Camila Reyes",
     descripcion:

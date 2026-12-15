@@ -27,6 +27,8 @@ tags:
   - name: Postulaciones
   - name: IA
   - name: Dashboard
+  - name: Notificaciones
+    description: Bitácora de correos transaccionales enviados con Resend
 
 components:
   securitySchemes:
@@ -65,6 +67,30 @@ components:
       properties:
         email: { type: string, example: analista@aquachile.cl }
         password: { type: string, example: AquaChile2026! }
+    Notificacion:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        tipo: { type: string, example: postulacion_recibida }
+        etiqueta: { type: string, example: Confirmación al postulante }
+        destinatario:
+          type: string
+          description: Casilla que recibió el correo (puede ser la de prueba).
+        destinatarioOriginal:
+          type: string
+          description: Casilla real calculada antes del modo demostración.
+        asunto: { type: string }
+        estado: { type: string, enum: [enviado, error, omitido] }
+        proveedor: { type: string, example: Resend }
+        proveedorId:
+          type: string
+          nullable: true
+          description: Identificador `id` devuelto por Resend cuando el envío fue aceptado.
+        solicitudId: { type: integer, nullable: true }
+        postulacionId: { type: integer, nullable: true }
+        error: { type: string, nullable: true }
+        enviadoPor: { type: string, example: Portal público }
+        creadoEn: { type: string, format: date-time }
     LoginResponse:
       type: object
       properties:
@@ -358,7 +384,11 @@ paths:
                   description: PDF, DOC o DOCX de hasta 5 MB.
       responses:
         '201':
-          description: Postulación registrada con folio, carpeta CV y solicitud asociada.
+          description: |
+            Postulación registrada con folio, carpeta CV y solicitud asociada.
+            La respuesta incluye `notificaciones` con el resultado del correo de
+            confirmación al postulante y del aviso a los analistas (enviado,
+            error u omitido).
         '400': { $ref: '#/components/responses/Invalido' }
         '409':
           description: Oferta cerrada o postulación duplicada.
@@ -754,3 +784,98 @@ paths:
                   proveedor: { type: string, example: Groq }
                   configurada: { type: boolean }
                   modelo: { type: string, example: openai/gpt-oss-120b }
+
+  /notificaciones:
+    get:
+      tags: [Notificaciones]
+      summary: Lista la bitácora de correos enviados con Resend
+      description: |
+        Solo ANALISTA y JEFATURA. Cada registro guarda destinatario, asunto,
+        estado (`enviado`, `error`, `omitido`), ID de Resend y mensaje de error.
+        Los currículums nunca se adjuntan a los correos.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: limite, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - in: query
+          name: tipo
+          schema:
+            type: string
+            enum: [postulacion_recibida, nueva_postulacion, asignacion, cambio_estado, finalizacion, prueba]
+        - { in: query, name: estado, schema: { type: string, enum: [enviado, error, omitido] } }
+        - { in: query, name: q, schema: { type: string }, description: Busca en destinatario o asunto }
+      responses:
+        '200':
+          description: Bitácora de correos con resumen por estado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notificacion' }
+                  total: { type: integer }
+                  resumen:
+                    type: object
+                    properties:
+                      enviado: { type: integer }
+                      error: { type: integer }
+                      omitido: { type: integer }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+  /notificaciones/estado:
+    get:
+      tags: [Notificaciones]
+      summary: Estado de configuración de Resend
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Proveedor, remitente y modo de prueba
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos:
+                    type: object
+                    properties:
+                      proveedor: { type: string, example: Resend }
+                      configurado: { type: boolean }
+                      habilitado: { type: boolean }
+                      remitente: { type: string }
+                      modoPrueba: { type: boolean }
+                      destinatarioPrueba: { type: string, nullable: true }
+  /notificaciones/prueba:
+    post:
+      tags: [Notificaciones]
+      summary: Envía un correo de prueba real con Resend (solo ANALISTA)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                para:
+                  type: string
+                  format: email
+                  description: Destinatario opcional. Por defecto usa RESEND_TEST_RECIPIENT o el correo del analista.
+      responses:
+        '201':
+          description: Correo aceptado por Resend y registrado en la bitácora
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos: { $ref: '#/components/schemas/Notificacion' }
+                  mensaje: { type: string }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401': { $ref: '#/components/responses/NoAutorizado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '502':
+          description: Resend rechazó el envío
+        '503':
+          description: Notificaciones deshabilitadas o sin API key

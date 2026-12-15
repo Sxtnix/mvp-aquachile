@@ -15,6 +15,7 @@ import { postulacionesRouter } from "./routes/postulaciones.js";
 import { publicoRouter } from "./routes/publico.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { iaRouter } from "./routes/ia.js";
+import { notificacionesRouter } from "./routes/notificaciones.js";
 import {
   manejadorErrores,
   noEncontradoHandler,
@@ -79,6 +80,8 @@ export async function createApp({ db } = {}) {
       servicio: "AquaChile Reclutamiento API",
       baseDatos: database.kind,
       iaConfigurada: Boolean(config.groqApiKey),
+      correosConfigurados: Boolean(config.resendApiKey),
+      correosModoPrueba: Boolean(config.resendTestRecipient),
       fecha: new Date().toISOString(),
     });
   });
@@ -104,6 +107,7 @@ export async function createApp({ db } = {}) {
   app.use("/api/postulaciones", postulacionesRouter());
   app.use("/api/dashboard", dashboardRouter());
   app.use("/api/ia", iaRouter());
+  app.use("/api/notificaciones", notificacionesRouter());
 
   app.use(noEncontradoHandler);
   app.use(manejadorErrores);

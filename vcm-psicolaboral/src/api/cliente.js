@@ -249,6 +249,36 @@ export async function revisarIa(solicitudId) {
   return datos;
 }
 
+export async function listarNotificaciones({
+  limite = 50,
+  tipo = "",
+  estado = "",
+  q = "",
+} = {}) {
+  const parametros = new URLSearchParams();
+  parametros.set("limite", String(limite));
+  if (tipo) parametros.set("tipo", tipo);
+  if (estado) parametros.set("estado", estado);
+  if (q) parametros.set("q", q);
+  const { datos } = await peticion(
+    `/notificaciones?${parametros.toString()}`,
+  );
+  return datos;
+}
+
+export async function estadoCorreos() {
+  const { datos } = await peticion("/notificaciones/estado");
+  return datos;
+}
+
+export async function enviarCorreoPrueba(para = "") {
+  const { datos } = await peticion("/notificaciones/prueba", {
+    method: "POST",
+    body: para ? { para } : {},
+  });
+  return datos;
+}
+
 export const servicioApi = {
   modo: "api",
   iniciarSesion,
@@ -261,6 +291,9 @@ export const servicioApi = {
   descargarCv,
   analizarIa,
   revisarIa,
+  listarNotificaciones,
+  estadoCorreos,
+  enviarCorreoPrueba,
   peticion,
 };
 

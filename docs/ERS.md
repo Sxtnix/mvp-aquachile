@@ -137,8 +137,10 @@ Campos requeridos por el anexo (todos implementados) más campos complementarios
 - Almacenamiento real del currículum en `BYTEA`, validación de firma, hash SHA-256 y descarga privada autorizada.
 - Autenticación JWT con refresh token rotativo, logout y roles ANALISTA/EVALUADOR/JEFATURA.
 - Análisis de currículum con Groq como apoyo, con revisión humana registrada.
-- Documentación OpenAPI/Swagger, 195 pruebas frontend, 79 pruebas backend y despliegue local.
-- La notificación por correo permanece simulada en la interfaz.
+- Notificaciones reales por correo con Resend, con bitácora verificable de
+  envíos, errores y omisiones, sin adjuntar currículums ni informes.
+- Documentación OpenAPI/Swagger, 202 pruebas frontend, 95 pruebas backend y
+  despliegue local.
 
 ## 6. Correspondencia con la problemática
 
