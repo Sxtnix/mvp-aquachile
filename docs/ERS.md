@@ -16,17 +16,19 @@ Las 13 operaciones mínimas del anexo de requerimiento y su estado en esta entre
 | 3 | Visualizar un listado de candidatos | ✅ Implementado | `pages/CandidatosPage.jsx` |
 | 4 | Crear una solicitud de evaluación asociada a un candidato | ✅ Implementado | `pages/SolicitudFormPage.jsx` |
 | 5 | Registrar el cargo y familia de cargo de la solicitud | ✅ Implementado | Se toma del candidato al crear la solicitud |
-| 6 | Visualizar el listado de solicitudes | ✅ Implementado | `pages/SolicitudesPage.jsx` |
+| 6 | Visualizar el listado de solicitudes | ✅ Implementado | `pages/SolicitudesPage.jsx` (vistas Lista y Kanban) |
 | 7 | Buscar o filtrar solicitudes con criterios básicos | ✅ Implementado | `components/BandejaSolicitudes.jsx` (texto, estado, familia, responsable, rango de fechas) |
 | 8 | Consultar el detalle de una solicitud | ✅ Implementado | `pages/SolicitudDetallePage.jsx` |
 | 9 | Asignar o registrar un profesional responsable | ✅ Implementado | `pages/SolicitudFormPage.jsx` |
-| 10 | Actualizar el estado de la solicitud | ✅ Implementado | `pages/SolicitudDetallePage.jsx` (con bitácora) |
+| 10 | Actualizar el estado de la solicitud | ✅ Implementado | `pages/SolicitudDetallePage.jsx` y `components/TableroSolicitudes.jsx` (con bitácora) |
 | 11 | Registrar la fecha de evaluación | ✅ Implementado | Sección de evaluación en `SolicitudDetallePage.jsx` |
 | 12 | Registrar observaciones o resultados de la evaluación | ✅ Implementado | Sección de evaluación en `SolicitudDetallePage.jsx` |
-| 13 | Visualizar un dashboard con indicadores | ✅ Implementado | `pages/DashboardPage.jsx` |
+| 13 | Visualizar un dashboard con indicadores | ✅ Implementado | `pages/DashboardPage.jsx`, `components/PanelJefatura.jsx` |
 | 14 | Publicar y administrar ofertas laborales | ✅ Implementado | `pages/OfertasPage.jsx`, `pages/OfertaFormPage.jsx` |
 | 15 | Recibir postulaciones públicas con currículum | ✅ Implementado | `pages/PortalOfertasPage.jsx`, `pages/PostulacionPage.jsx` |
 | 16 | Generar candidato y solicitud desde una postulación | ✅ Implementado | Acción `postular-oferta` en `context/motorEstado.js` |
+| 17 | Visualizar solicitudes en tablero Kanban por estado | ✅ Implementado | `components/TableroSolicitudes.jsx` (solo evaluador puede mover) |
+| 18 | Dashboard de jefatura con filtros, carga por responsable y casos vencidos | ✅ Implementado | `components/PanelJefatura.jsx`, selectores `cargaPorResponsable` y `casosVencidos` |
 
 **Estados de solicitud:** Pendiente → En proceso → Finalizada (los tres implementados).
 

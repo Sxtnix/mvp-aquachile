@@ -51,7 +51,11 @@
 
 El evaluador solo puede listar y abrir solicitudes cuyo `responsable` coincide
 con su nombre. La jefatura consulta pero no modifica. El analista administra
-candidatos, ofertas y solicitudes; el evaluador registra evaluaciones.
+candidatos, ofertas y solicitudes; el evaluador registra evaluaciones y puede
+mover tarjetas en el tablero Kanban (`puede("cambiarEstado")`). La vista Kanban
+y el detalle de solicitud despachan la acción `cambiar-estado`, que en modo API
+se persiste con `PATCH /api/solicitudes/:id/estado` y registra la entrada en la
+bitácora.
 
 ## 3. Contrato del cliente API
 
@@ -93,11 +97,11 @@ estado real para no dejar datos inconsistentes.
 | `/login` | Público | Acceso del equipo interno |
 | `/postular` | Público | Portal de ofertas publicadas |
 | `/postular/:ofertaId` | Público | Formulario de postulación con CV |
-| `/` | Protegido | Dashboard |
+| `/` | Protegido | Dashboard (panel de gestión para Jefatura con filtros, carga y casos vencidos) |
 | `/candidatos` | Protegido | Listado y filtros |
 | `/candidatos/nuevo` | Analista | Alta de candidato |
 | `/candidatos/:id` | Protegido | Edición o solo lectura |
-| `/solicitudes` | Protegido | Bandeja según rol |
+| `/solicitudes` | Protegido | Bandeja y tablero Kanban según rol |
 | `/solicitudes/nueva` | Analista | Nueva solicitud |
 | `/solicitudes/:id` | Protegido | Detalle, evaluación, IA, CV |
 | `/ofertas` | Protegido | Gestión de ofertas |
@@ -261,6 +265,7 @@ integración de extremo a extremo.
 | “Unidad contratante” → “Departamento” | Etiquetas en candidato, oferta, portal y mensajes de validación; el backend expone `departamento` y mantiene `unidad` como alias |
 | Logo AquaChile en botón hamburguesa | `Layout` incluye el logo dentro de `navbar-toggler` y en la marca; `PortalLayout` también usa el logo |
 | Rellenar zonas vacías | Panel de IA, detalle de oferta con funciones/beneficios/sueldo, tabla de postulaciones con carpeta y CV, resumen y ayudas contextuales |
+| Seguimiento visual del proceso | Tablero Kanban con vista Lista/Kanban en `/solicitudes` y panel de gestión de jefatura en el dashboard con filtros, carga por responsable y casos vencidos |
 
 ## 11. Configuración y operación
 

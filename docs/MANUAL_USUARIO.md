@@ -43,6 +43,16 @@ Muestra:
 - últimas solicitudes y postulaciones del portal;
 - un bloque de foco distinto según el rol.
 
+Con el perfil **Jefatura** el dashboard muestra además el **Control de gestión
+de la jefatura**, con:
+
+- filtros por texto, estado, familia, responsable y rango de fechas;
+- tabla de **carga por responsable** (casos activos, pendientes, en proceso y
+  finalizados, con barra de distribución);
+- lista de **casos vencidos o atrasados**: toda solicitud no finalizada cuya
+  entrevista ya pasó o que lleva más de 30 días abierta, indicando el motivo;
+- indicadores de casos activos y vencidos, con botón para limpiar filtros.
+
 El aviso superior indica si estás en **backend local conectado** o en **modo
 demostración**. En modo conectado los cambios se guardan y persisten.
 
@@ -155,11 +165,26 @@ bitácora.
 - Filtros: texto, estado, familia, responsable y rango de fechas.
 - El contador indica cuántas solicitudes coinciden.
 
+### Tablero Kanban
+
+En **Solicitudes** puedes alternar entre **Lista** y **Kanban** con los botones
+de la esquina superior derecha. El tablero muestra tres columnas —Pendiente, En
+proceso y Finalizada— con el contador de cada etapa.
+
+- **Evaluador:** puede mover una tarjeta a otra columna arrastrándola o usando
+  el selector **Mover** de cada tarjeta. El cambio queda registrado en la
+  bitácora y se persiste en el backend.
+- **Analista y jefatura:** consultan el tablero en modo solo lectura, sin
+  controles para mover tarjetas.
+- Cada tarjeta muestra candidato, cargo, responsable, prioridad y fecha de
+  entrevista, y enlaza al detalle de la solicitud.
+
 ### Detalle
 
 Incluye datos del candidato, oferta asociada, prioridad, fechas, evaluación,
-currículum, bitácora y el panel de IA. El analista puede cambiar el estado; el
-evaluador asignado puede evaluar.
+currículum, bitácora y el panel de IA. El evaluador asignado puede evaluar y
+cambiar el estado (también desde el Kanban); el analista y la jefatura
+consultan sin modificar.
 
 ## 9. Evaluación psicolaboral
 

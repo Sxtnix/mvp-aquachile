@@ -145,3 +145,62 @@ export function solicitudesFiltradas(
     );
   });
 }
+
+/**
+ * Agrupa las solicitudes por responsable para visualizar la carga de trabajo.
+ * `activas` considera Pendiente + En proceso, que son los casos que aún
+ * requieren gestión del evaluador.
+ */
+export function cargaPorResponsable(solicitudes = []) {
+  const mapa = new Map();
+  solicitudes.forEach((solicitud) => {
+    const clave = solicitud.responsable || "Sin responsable";
+    if (!mapa.has(clave)) {
+      mapa.set(clave, {
+        responsable: clave,
+        pendientes: 0,
+        enProceso: 0,
+        finalizadas: 0,
+        total: 0,
+      });
+    }
+    const fila = mapa.get(clave);
+    fila.total += 1;
+    if (solicitud.estado === "Pendiente") fila.pendientes += 1;
+    else if (solicitud.estado === "En proceso") fila.enProceso += 1;
+    else if (solicitud.estado === "Finalizada") fila.finalizadas += 1;
+  });
+
+  return [...mapa.values()]
+    .map((fila) => ({
+      ...fila,
+      activas: fila.pendientes + fila.enProceso,
+    }))
+    .sort(
+      (a, b) => b.activas - a.activas || b.total - a.total
+    );
+}
+
+/**
+ * Detecta casos atrasados para la jefatura: solicitudes no finalizadas cuya
+ * entrevista ya pasó o que llevan más de 30 días abiertas. Devuelve el motivo
+ * para que la interfaz pueda explicar por qué el caso está vencido.
+ */
+export function casosVencidos(solicitudes = [], hoy = hoyISO()) {
+  return solicitudes
+    .filter((solicitud) => solicitud.estado !== "Finalizada")
+    .map((solicitud) => {
+      const diasAbiertos = diasEntre(solicitud.fechaSolicitud, hoy);
+      const entrevistaVencida =
+        Boolean(solicitud.fechaEntrevista) &&
+        solicitud.fechaEntrevista < hoy;
+      const antiguedad = (diasAbiertos ?? 0) > 30;
+      const motivos = [];
+      if (entrevistaVencida) motivos.push("Entrevista vencida");
+      if (antiguedad) motivos.push(`${diasAbiertos} días abierta`);
+      if (motivos.length === 0) return null;
+      return { ...solicitud, diasAbiertos, motivos };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (b.diasAbiertos ?? 0) - (a.diasAbiertos ?? 0));
+}

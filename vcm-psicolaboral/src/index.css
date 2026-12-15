@@ -1367,3 +1367,141 @@ footer.pie-vc {
     padding: 1.4rem;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Tablero Kanban de solicitudes
+   -------------------------------------------------------------------------- */
+.kanban-tablero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.kanban-columna {
+  display: flex;
+  flex-direction: column;
+  min-height: 18rem;
+  padding: 0.9rem;
+  border-radius: var(--vc-radio);
+  border: 1px solid var(--vc-borde);
+  background: linear-gradient(180deg, #f7fbfc, #ffffff);
+  box-shadow: var(--vc-sombra);
+}
+
+.kanban-columna-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--vc-borde);
+}
+
+.kanban-columna-descripcion {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--vc-gris);
+}
+
+.kanban-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--vc-azul-profundo);
+  color: var(--vc-blanco);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kanban-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.kanban-tarjeta {
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--vc-borde);
+  border-left: 3px solid var(--vc-aqua);
+  background: var(--vc-blanco);
+  box-shadow: 0 4px 12px rgba(4, 50, 77, 0.06);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.kanban-tarjeta[draggable="true"] {
+  cursor: grab;
+}
+
+.kanban-tarjeta[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.kanban-tarjeta:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--vc-sombra-hover);
+}
+
+.kanban-tarjeta-titulo {
+  color: var(--vc-azul-profundo);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kanban-tarjeta-titulo:hover {
+  color: var(--vc-azul-medio);
+  text-decoration: underline;
+}
+
+.kanban-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.75rem;
+  color: var(--vc-gris);
+}
+
+.kanban-mover {
+  display: block;
+}
+
+.kanban-vacio {
+  margin: 0;
+  padding: 1rem 0.6rem;
+  border: 1px dashed #bcdbe4;
+  border-radius: 0.85rem;
+  background: #f7fbfc;
+  color: var(--vc-gris);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Casos vencidos del panel de jefatura */
+.lista-vencidos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.lista-vencidos-item {
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid #f1d3cf;
+  background: #fff8f7;
+}
+
+@media (max-width: 991.98px) {
+  .kanban-tablero {
+    grid-template-columns: 1fr;
+  }
+}

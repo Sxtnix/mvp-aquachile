@@ -131,7 +131,12 @@ Además de las mejoras anteriores, la entrega final incorpora:
   registrada.
 - **Notificaciones reales con Resend**: confirmación al postulante, aviso a
   analistas, asignación, avance y cierre, con bitácora e ID de proveedor.
-- **202 pruebas frontend** y **95 pruebas backend**, ambas con cobertura
+- **Tablero Kanban de solicitudes** con vista Lista/Kanban, columnas por estado
+  y movimiento por selector o arrastre para el evaluador; analista y jefatura
+  lo consultan en modo solo lectura.
+- **Panel de gestión de jefatura** en el dashboard: filtros del proceso, carga
+  por responsable y detección de casos vencidos o atrasados.
+- **224 pruebas frontend** y **95 pruebas backend**, ambas con cobertura
   superior al 85%.
 - **7 ajustes de experiencia:** menos espacios vacíos, filtros unidos en una
   fila, buscadores expandibles, renombre a “Departamento”, logo en el botón

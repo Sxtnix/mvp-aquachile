@@ -7,8 +7,8 @@ Se probaron por separado **frontend** y **backend**, con umbral mínimo de
 
 | Suite | Herramientas | Pruebas | Enfoque |
 |---|---|---|---|
-| Frontend | Vitest + Testing Library + jsdom | **195** | Componentes, páginas, rutas protegidas, cliente REST, contexto API/local, IA y CV |
-| Backend | Vitest + Supertest + PGlite en memoria | **79** | Auth, roles, CRUD, postulaciones multipart, CV privado, IA, dashboard y errores |
+| Frontend | Vitest + Testing Library + jsdom | **224** | Componentes, páginas, Kanban, panel de jefatura, rutas protegidas, cliente REST, contexto API/local, IA y CV |
+| Backend | Vitest + Supertest + PGlite en memoria | **95** | Auth, roles, CRUD, postulaciones multipart, CV privado, IA, dashboard y errores |
 
 ## 2. Cómo ejecutar
 
@@ -31,24 +31,24 @@ La cobertura HTML se genera en `coverage/` de cada proyecto.
 ## 3. Resultado frontend
 
 ```
-Test Files  26 passed (26)
-     Tests  202 passed (202)
+Test Files  28 passed (28)
+     Tests  224 passed (224)
 ```
 
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |    92.8 |    85.01 |   93.25 |   94.89
- src/api           |   98.26 |    93.75 |     100 |     100
- src/components    |   95.78 |    90.32 |   90.69 |   97.75
- src/context       |   94.52 |    81.04 |     100 |   97.22
- src/pages         |   91.05 |    81.81 |   88.88 |   93.41
- src/utils         |   94.88 |    92.44 |     100 |   95.43
+All files          |   93.3 |    85.5 |   93.93 |   95.22
+ src/api           |  87.59 |    76.92 |   88.88 |   90.51
+ src/components    |  87.01 |    85.84 |   85.71 |    91.3
+ src/context       |  94.52 |    81.04 |     100 |   97.22
+ src/pages         |  91.11 |     82.3 |   89.05 |   93.46
+ src/utils         |  95.42 |    91.53 |     100 |   95.84
 
-Statements   : 92.8% (1135/1223)
-Branches     : 85.01% (1061/1248)
-Functions    : 93.25% (304/326)
-Lines        : 94.89% (1060/1117)
+Statements   : 93.3% (1227/1315)
+Branches     : 85.5% (1133/1325)
+Functions    : 93.93% (341/363)
+Lines        : 95.22% (1136/1193)
 ```
 
 Cumple el mínimo de 85% en las cuatro métricas.
@@ -95,15 +95,25 @@ Cumple el mínimo de 85% en las cuatro métricas.
   destinatario opcional, error de envío, restricción para evaluador y modo
   local sin backend.
 - Solicitudes: creación, permisos, fechas, evaluación, bitácora, cambio de
-  estado y detalle con CV/IA.
+  estado y detalle con CV/IA; alternancia entre vista Lista y Kanban y filtrado
+  de solicitudes asignadas al evaluador.
+- Tablero Kanban: columnas por estado, contadores, tarjetas, estado vacío,
+  valores por defecto, modo solo consulta y movimiento por selector o arrastre
+  para el evaluador.
+- Panel de jefatura: filtros por texto, estado, familia, responsable y fechas;
+  resumen de casos activos y vencidos; carga por responsable; casos vencidos por
+  entrevista pasada o más de 30 días abiertos; estados vacíos y limpieza de
+  filtros. El dashboard lo muestra solo con perfil jefatura.
 - IA: análisis completo, generación, revisión humana, errores, IA no
   configurada, sin currículum y casos límite.
 - Componentes: `BuscadorExpandible`, `BarraFiltros`, `BandejaSolicitudes`,
-  `AnalisisIa`, `EtiquetaEstado`, `AvisoSimulacion`.
+  `TableroSolicitudes`, `PanelJefatura`, `AnalisisIa`, `EtiquetaEstado`,
+  `AvisoSimulacion`.
 
 **Utilidades**
 - Fechas ISO, diferencias, formato y fechas futuras.
-- Selectores de indicadores, filtros y resumen del portal.
+- Selectores de indicadores, filtros, resumen del portal, carga por responsable
+  y detección de casos vencidos.
 - Validaciones de candidato, solicitud, evaluación, oferta y postulación
   pública, incluido el nuevo campo **Departamento**.
 

@@ -47,6 +47,15 @@ describe("DashboardPage — roles y estados vacíos", () => {
       screen.getByText(/estado general del proceso/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/% de las solicitudes visibles/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /control de gestión de la jefatura/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /carga por responsable/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /casos vencidos o atrasados/i }),
+    ).toBeInTheDocument();
   });
 
   it("muestra guiones y estados vacíos cuando no hay datos", async () => {

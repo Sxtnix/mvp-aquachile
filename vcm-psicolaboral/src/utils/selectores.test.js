@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   candidatosFiltrados,
+  cargaPorResponsable,
+  casosVencidos,
   contarPorEstado,
   distribucionPorFamilia,
   ofertaVigente,
@@ -114,6 +116,121 @@ describe("solicitudesFiltradas", () => {
   it("filtra por texto usando el nombre del candidato", () => {
     const resultado = solicitudesFiltradas(solicitudes, { texto: "luis" }, obtenerCandidato);
     expect(resultado).toHaveLength(1);
+  });
+});
+
+describe("cargaPorResponsable", () => {
+  it("agrupa por responsable y cuenta activas, pendientes y finalizadas", () => {
+    const carga = cargaPorResponsable(solicitudes);
+    const valeria = carga.find((fila) => fila.responsable === "Valeria Ospina");
+
+    expect(valeria).toMatchObject({
+      pendientes: 0,
+      enProceso: 0,
+      finalizadas: 2,
+      activas: 0,
+      total: 2,
+    });
+    expect(carga.find((fila) => fila.responsable === "Héctor Bustos")).toMatchObject({
+      pendientes: 0,
+      enProceso: 1,
+      finalizadas: 0,
+      activas: 1,
+      total: 1,
+    });
+  });
+
+  it("ordena por carga activa y usa 'Sin responsable' cuando falta el dato", () => {
+    const carga = cargaPorResponsable([
+      { id: 1, estado: "Pendiente", responsable: "Ana" },
+      { id: 2, estado: "En proceso", responsable: "Ana" },
+      { id: 3, estado: "Pendiente", responsable: "Luis" },
+      { id: 4, estado: "Finalizada", responsable: "" },
+    ]);
+
+    expect(carga.map((fila) => fila.responsable)).toEqual([
+      "Ana",
+      "Luis",
+      "Sin responsable",
+    ]);
+    expect(carga[0].activas).toBe(2);
+    expect(carga[2]).toMatchObject({ activas: 0, finalizadas: 1 });
+  });
+
+  it("devuelve un arreglo vacío sin solicitudes", () => {
+    expect(cargaPorResponsable()).toEqual([]);
+  });
+});
+
+describe("casosVencidos", () => {
+  const base = [
+    {
+      id: 1,
+      estado: "Pendiente",
+      fechaSolicitud: "2026-09-01",
+      fechaEntrevista: "2026-09-10",
+    },
+    {
+      id: 2,
+      estado: "En proceso",
+      fechaSolicitud: "2026-12-01",
+      fechaEntrevista: "2026-12-10",
+    },
+    {
+      id: 3,
+      estado: "En proceso",
+      fechaSolicitud: "2026-09-01",
+      fechaEntrevista: "2026-12-30",
+    },
+    {
+      id: 4,
+      estado: "Finalizada",
+      fechaSolicitud: "2026-09-01",
+      fechaEntrevista: "2026-09-10",
+    },
+    {
+      id: 5,
+      estado: "Pendiente",
+      fechaSolicitud: "2026-12-10",
+      fechaEntrevista: "",
+    },
+  ];
+
+  it("detecta entrevistas pasadas y casos abiertos por más de 30 días", () => {
+    const vencidos = casosVencidos(base, "2026-12-15");
+
+    expect(vencidos.map((solicitud) => solicitud.id)).toEqual([1, 3, 2]);
+    expect(vencidos[0].diasAbiertos).toBe(105);
+    expect(vencidos[0].motivos).toEqual([
+      "Entrevista vencida",
+      "105 días abierta",
+    ]);
+    expect(vencidos[2].motivos).toEqual(["Entrevista vencida"]);
+    expect(vencidos[1].motivos).toEqual(["105 días abierta"]);
+  });
+
+  it("excluye finalizadas y casos recientes sin entrevista vencida", () => {
+    const vencidos = casosVencidos(base, "2026-12-15");
+    const ids = vencidos.map((solicitud) => solicitud.id);
+
+    expect(ids).not.toContain(4);
+    expect(ids).not.toContain(5);
+  });
+
+  it("devuelve un arreglo vacío sin casos atrasados", () => {
+    expect(
+      casosVencidos(
+        [
+          {
+            id: 1,
+            estado: "Pendiente",
+            fechaSolicitud: "2026-12-10",
+            fechaEntrevista: "",
+          },
+        ],
+        "2026-12-15"
+      )
+    ).toEqual([]);
   });
 });
 

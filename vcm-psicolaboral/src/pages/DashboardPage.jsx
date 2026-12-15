@@ -4,6 +4,7 @@ import AvisoSimulacion from "../components/AvisoSimulacion.jsx";
 import BandejaSolicitudes from "../components/BandejaSolicitudes.jsx";
 import EtiquetaEstado from "../components/EtiquetaEstado.jsx";
 import FichaCandidato from "../components/FichaCandidato.jsx";
+import PanelJefatura from "../components/PanelJefatura.jsx";
 import TarjetaKpi from "../components/TarjetaKpi.jsx";
 import {
   distribucionPorFamilia,
@@ -23,6 +24,7 @@ export default function DashboardPage() {
     perfil,
     perfilActivo,
     puede,
+    obtenerCandidato,
   } = useApp();
 
   const resumen = resumenEstados(solicitudesVisibles);
@@ -244,6 +246,13 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {perfilActivo === "jefatura" ? (
+        <PanelJefatura
+          solicitudes={solicitudesVisibles}
+          obtenerCandidato={obtenerCandidato}
+        />
+      ) : null}
 
       <div className="row g-3 mb-4">
         <div className="col-12 col-lg-7">

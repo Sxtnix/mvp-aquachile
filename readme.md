@@ -28,10 +28,11 @@ Un MVP que centraliza:
    sueldo, vacantes y estados **Borrador / Publicada / Cerrada**.
 3. Portal público de postulaciones con currículum real y folio de confirmación.
 4. Carpetas de CV identificadas y descarga privada autorizada por rol.
-5. Solicitudes de evaluación con estado **Pendiente / En proceso / Finalizada**
-   y bitácora de trazabilidad.
+5. Solicitudes de evaluación con estado **Pendiente / En proceso / Finalizada**,
+   vista **Lista / Kanban** y bitácora de trazabilidad.
 6. Evaluaciones psicolaborales con resultado, categoría y observaciones.
-7. Dashboard con indicadores del proceso.
+7. Dashboard con indicadores del proceso y panel de gestión para **jefatura**
+   con filtros, carga por responsable y casos vencidos.
 8. Análisis de currículum con **Groq**, explicable y con **revisión humana
    obligatoria**.
 9. Notificaciones reales por correo con **Resend**: confirmación al postulante,
@@ -94,11 +95,13 @@ npm run dev                   # http://localhost:5173
 4. En **Postulaciones**, descarga el CV y revisa la carpeta asignada.
 5. Abre la solicitud creada, genera el análisis de IA y marca la revisión
    humana.
-6. Cambia a la cuenta evaluadora para registrar la evaluación y finalizar el
-   proceso.
+6. Cambia a la cuenta evaluadora para registrar la evaluación, finalizar el
+   proceso y mover tarjetas en **Solicitudes → Kanban**.
 7. Abre **Notificaciones** (analista o jefatura), revisa los correos enviados con
    su ID de Resend y envía un correo de prueba.
-8. Cierra sesión y comprueba que el portal público sigue disponible.
+8. Entra con **Jefatura** y revisa en el dashboard el panel de filtros, carga por
+   responsable y casos vencidos o atrasados.
+9. Cierra sesión y comprueba que el portal público sigue disponible.
 
 ## Roles y permisos
 
@@ -137,6 +140,12 @@ La especificación completa está en
 - Logo AquaChile en la marca y en el botón hamburguesa.
 - Zonas vacías completadas con panel de IA, detalle de oferta, tabla de
   postulaciones y estados vacíos informativos.
+- **Tablero Kanban de solicitudes** con vista Lista/Kanban, columnas por estado,
+  contadores y movimiento por selector o arrastre para el evaluador; analista y
+  jefatura lo consultan en modo solo lectura.
+- **Panel de gestión para jefatura** en el dashboard: filtros del proceso, carga
+  activa por responsable y listado de casos vencidos o atrasados (entrevista
+  pasada o más de 30 días abiertos).
 
 ## Pruebas y calidad
 
@@ -158,7 +167,7 @@ Resultados al cierre:
 
 | Suite | Pruebas | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|
-| Frontend | 202 | 92.80% | 85.01% | 93.25% | 94.89% |
+| Frontend | 224 | 93.30% | 85.50% | 93.93% | 95.22% |
 | Backend | 95 | 98.32% | 87.06% | 96.51% | 98.74% |
 
 Ambas suites superan el mínimo de **85%** en todas las métricas. El detalle está
