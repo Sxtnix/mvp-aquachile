@@ -1,0 +1,12 @@
+Comando: git shortlog -sne --all
+Fecha de extracción: 2026-12-16
+Repositorio: mvp-aquachile-main
+
+     8  Sxtnix <di.diazh@duocuc.cl>
+     7  Diego Andres <di.diazh@duocuc.cl>
+     3  Sxtnix <Sxtnix@users.noreply.github.com>
+
+Nota: las tres identidades corresponden a la misma persona (Diego Andrés Díaz
+H.), que aparece con variantes de nombre y correo en distintos commits. El
+historial no registra otros autores. No se atribuyen contribuciones a personas
+que no figuran en Git.

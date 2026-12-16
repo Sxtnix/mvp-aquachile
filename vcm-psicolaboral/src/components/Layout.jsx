@@ -3,13 +3,19 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import logo from "../assets/logo-aquachile.png";
 import { PERFILES } from "../data/catalogos.js";
 import { useApp } from "../context/AppContext.jsx";
+import TutorialGuiado from "./TutorialGuiado.jsx";
 
 const enlaces = [
   { ruta: "/", etiqueta: "Dashboard", icono: "bi-speedometer2" },
   { ruta: "/candidatos", etiqueta: "Candidatos", icono: "bi-people" },
   { ruta: "/solicitudes", etiqueta: "Solicitudes", icono: "bi-clipboard2-check" },
   { ruta: "/ofertas", etiqueta: "Ofertas", icono: "bi-megaphone" },
-  { ruta: "/postulaciones", etiqueta: "Postulaciones", icono: "bi-folder2-open" },
+  {
+    ruta: "/postulaciones",
+    etiqueta: "Postulaciones",
+    icono: "bi-folder2-open",
+    soloRoles: ["analista", "evaluador"],
+  },
   {
     ruta: "/notificaciones",
     etiqueta: "Notificaciones",
@@ -28,6 +34,7 @@ export default function Layout() {
     logout,
   } = useApp();
   const [abierto, setAbierto] = useState(false);
+  const [tutorialAbierto, setTutorialAbierto] = useState(false);
 
   const cambiarPerfil = (clave) => {
     dispatch({ type: "cambiar-perfil", perfil: clave });
@@ -106,6 +113,15 @@ export default function Layout() {
                 {perfil.nombre} · {perfil.rol}
               </span>
 
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light"
+                onClick={() => setTutorialAbierto(true)}
+              >
+                <i className="bi bi-question-circle me-1" aria-hidden="true" />
+                Tutorial guiado
+              </button>
+
               {usaApi && usuario ? (
                 <div className="d-flex align-items-center gap-2 sesion-usuario">
                   <span className="badge-vc sesion-rol">
@@ -155,6 +171,14 @@ export default function Layout() {
       <main className="container contenido-principal pt-4">
         <Outlet />
       </main>
+
+      {tutorialAbierto ? (
+        <TutorialGuiado
+          perfil={perfilActivo}
+          abierto
+          alCerrar={() => setTutorialAbierto(false)}
+        />
+      ) : null}
 
       <footer className="pie-vc py-3 mt-auto">
         <div className="container d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 small text-secondary">

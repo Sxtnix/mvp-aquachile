@@ -3,8 +3,9 @@
 API REST en **Node.js + Express 5** para el MVP de AquaChile. Persiste en
 **PGlite** (PostgreSQL embebido en un directorio local) y puede usar
 **PostgreSQL** en la nube definiendo `DATABASE_URL`. Incluye autenticación
-**JWT con refresh token**, roles, postulaciones con currículum privado,
-evaluaciones, bitácora, análisis de CV con **Groq** como apoyo y
+**JWT con refresh token**, validación de dominio corporativo y **Entra ID
+simulado**, roles, postulaciones con **carpeta privada** (currículum, informe y
+transcripción), evaluaciones, bitácora, análisis de CV con **Groq** como apoyo y
 **notificaciones transaccionales reales con Resend**.
 
 ## Requisitos
@@ -79,7 +80,8 @@ tablas y los datos demo si la base está vacía.
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/health` | Estado del servicio |
-| `POST` | `/api/auth/login` | Login; devuelve access token y cookie de refresh |
+| `POST` | `/api/auth/login` | Login corporativo; devuelve access token y cookie de refresh |
+| `POST` | `/api/auth/entra` | Entra ID simulado para cuentas `@aquachile.cl` |
 | `POST` | `/api/auth/refresh` | Renueva el access token |
 | `POST` | `/api/auth/logout` | Revoca el refresh token |
 | `GET` | `/api/auth/me` | Usuario autenticado |
@@ -97,6 +99,8 @@ tablas y los datos demo si la base está vacía.
 | `PATCH` | `/api/solicitudes/:id/analisis/revision` | Revisión humana obligatoria |
 | `GET` | `/api/postulaciones` | Postulaciones y carpetas CV |
 | `GET` | `/api/postulaciones/:id/cv` | Descarga privada del currículum |
+| `POST` | `/api/postulaciones/:id/documentos` | Sube/reemplaza informe o transcripción (multipart) |
+| `GET` | `/api/postulaciones/:id/documentos/:tipo` | Descarga privada de informe o transcripción |
 | `GET` | `/api/dashboard` | Métricas del proceso |
 | `GET` | `/api/ia/estado` | Estado de la integración Groq |
 | `GET` | `/api/notificaciones` | Bitácora de correos Resend (ANALISTA/JEFATURA) |
@@ -110,12 +114,17 @@ y se publica en Swagger UI.
 
 - Access token JWT de corta duración y refresh token rotativo en cookie
   `HttpOnly` (`SameSite=Lax`).
+- Solo se aceptan cuentas con dominio `@aquachile.cl`; Entra ID es una
+  simulación funcional sin registro en Azure.
 - Roles `ANALISTA`, `EVALUADOR` y `JEFATURA`; el evaluador solo ve sus
-  solicitudes y los CV de candidatos asignados.
-- Los currículums se guardan en `BYTEA` dentro de una carpeta lógica
-  (`CV-AÑO-NÚMERO-NOMBRE`) y solo se descargan con autenticación.
-- Validación de firma real del archivo (PDF/DOC/DOCX), hash SHA-256 y límite
-  de 5 MB.
+  solicitudes y la carpeta privada de candidatos asignados. La jefatura no
+  descarga documentos.
+- Los currículums, informes y transcripciones se guardan en `BYTEA` dentro de
+  una carpeta lógica (`CV-AÑO-NÚMERO-NOMBRE`) y solo se descargan con
+  autenticación.
+- Validación de firma real del archivo (PDF/DOC/DOCX; TXT solo para
+  transcripción), hash SHA-256 y límite de 5 MB.
+- La transcripción exige autorización explícita y no se descarga sin ella.
 - `helmet`, CORS restringido, rate limit en login y postulaciones públicas.
 - El análisis de IA queda marcado como pendiente hasta que una persona
   registra la revisión.
@@ -159,8 +168,8 @@ está configurada, la API responde `503` y la interfaz deshabilita el botón.
 La suite usa PGlite en memoria y mockea Groq y Resend, por lo que no consume
 tokens ni envía correos reales. Al cierre de esta entrega:
 
-- **95 pruebas backend** en 11 archivos.
-- Cobertura: **98.32% statements, 87.06% branches, 96.51% functions, 98.74% lines**.
+- **103 pruebas backend** en 11 archivos.
+- Cobertura: **98.36% statements, 87.41% branches, 96.73% functions, 98.85% lines**.
 
 ## Despliegue
 

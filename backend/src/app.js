@@ -98,6 +98,7 @@ export async function createApp({ db } = {}) {
   );
 
   app.use("/api/auth/login", loginLimiter);
+  app.use("/api/auth/entra", loginLimiter);
   app.use("/api/publico/postulaciones", postulacionLimiter);
   app.use("/api/auth", authRouter());
   app.use("/api/publico", publicoRouter());

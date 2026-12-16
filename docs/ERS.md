@@ -29,6 +29,12 @@ Las 13 operaciones mínimas del anexo de requerimiento y su estado en esta entre
 | 16 | Generar candidato y solicitud desde una postulación | ✅ Implementado | Acción `postular-oferta` en `context/motorEstado.js` |
 | 17 | Visualizar solicitudes en tablero Kanban por estado | ✅ Implementado | `components/TableroSolicitudes.jsx` (solo evaluador puede mover) |
 | 18 | Dashboard de jefatura con filtros, carga por responsable y casos vencidos | ✅ Implementado | `components/PanelJefatura.jsx`, selectores `cargaPorResponsable` y `casosVencidos` |
+| 19 | Indicadores de jefatura: postulaciones, pendientes, entrevistas agendadas, en curso y finalizadas | ✅ Implementado | `components/PanelJefatura.jsx` (`indicadores-jefatura`) |
+| 20 | Acceso con Entra ID y validación de dominio corporativo `@aquachile.cl` | ✅ Implementado (simulado) | `pages/LoginPage.jsx`, `routes/auth.js`, `POST /api/auth/entra` |
+| 21 | Carpeta privada con currículum, informe psicolaboral y transcripción/notas | ✅ Implementado | `components/CarpetaPrivada.jsx`, `routes/postulaciones.js`, tabla `documentos_carpeta` |
+| 22 | Validación de formato/tamaño y descarga restringida de documentos | ✅ Implementado | `services/cv.js` (`validarDocumento`), autorización por rol en `postulaciones.js` |
+| 23 | Autorización explícita para usar la transcripción de entrevista | ✅ Implementado | Checkbox en `CarpetaPrivada.jsx`, validación en carga y descarga |
+| 24 | Tutorial guiado para perfiles internos | ✅ Implementado | `components/TutorialGuiado.jsx`, disparador en `Layout.jsx` |
 
 **Estados de solicitud:** Pendiente → En proceso → Finalizada (los tres implementados).
 
@@ -127,8 +133,8 @@ Campos requeridos por el anexo (todos implementados) más campos complementarios
 | Responsividad | ✅ | Maquetación Bootstrap 5 verificada en móvil, tablet y escritorio. |
 | Validaciones | ✅ | Formularios con validación de campos, formato y reglas de negocio (correo único, fechas coherentes, solicitud activa única). |
 | Trazabilidad | ✅ | Bitácora de cambios de estado por solicitud (quién, cuándo, anterior → nuevo). |
-| Seguridad básica / privacidad | ✅ | JWT de acceso y refresh rotativo, roles aplicados en backend, contraseñas con bcrypt, CORS restringido, rate limit, CV privados y consentimiento explícito. |
-| Confiabilidad | ✅ | Persistencia real en PGlite/PostgreSQL, manejo de errores, estados vacíos, transacciones para postulación y 79 pruebas backend. |
+| Seguridad básica / privacidad | ✅ | JWT de acceso y refresh rotativo, roles aplicados en backend, contraseñas con bcrypt, CORS restringido, rate limit, dominio corporativo, carpeta privada y consentimiento explícito. |
+| Confiabilidad | ✅ | Persistencia real en PGlite/PostgreSQL, manejo de errores, estados vacíos, transacciones para postulación y 103 pruebas backend. |
 | Mantenibilidad | ✅ | Código modular (contexto, utilidades, componentes), sin comentarios y con pruebas automatizadas. |
 | Despliegue | ✅ | Local documentado y verificado; Dockerfile y render.yaml como alternativa. |
 
@@ -141,7 +147,14 @@ Campos requeridos por el anexo (todos implementados) más campos complementarios
 - Análisis de currículum con Groq como apoyo, con revisión humana registrada.
 - Notificaciones reales por correo con Resend, con bitácora verificable de
   envíos, errores y omisiones, sin adjuntar currículums ni informes.
-- Documentación OpenAPI/Swagger, 202 pruebas frontend, 95 pruebas backend y
+- **Entra ID simulado** con validación de dominio corporativo en login y en el
+  endpoint federado; la sesión emitida es la misma.
+- **Carpeta privada completa** por postulación: currículum, informe
+  psicolaboral y transcripción, con validación de formato/firma/tamaño,
+  autorización de transcripción y descarga restringida.
+- **Tutorial guiado por rol** y **cinco indicadores de jefatura** en el
+  dashboard.
+- Documentación OpenAPI/Swagger, 240 pruebas frontend, 103 pruebas backend y
   despliegue local.
 
 ## 6. Correspondencia con la problemática
@@ -155,3 +168,22 @@ Campos requeridos por el anexo (todos implementados) más campos complementarios
 | Dificultad para distinguir quién registra vs. quién evalúa | Tres perfiles con permisos diferenciados. |
 | Postulaciones recibidas por canales dispersos | Portal público de ofertas con postulación en línea y currículum. |
 | Registro manual de cada postulante | La postulación crea o reutiliza el candidato, genera la solicitud pendiente y registra la bitácora automáticamente. |
+
+## 7. Trazabilidad EFT 2026
+
+| Requerimiento de la evaluación | Evidencia en el repositorio |
+|---|---|
+| Acceso con Entra ID y dominio corporativo | `POST /api/auth/entra`, `esCorreoCoorporativo` en `backend/src/routes/auth.js`, formulario Entra en `LoginPage.jsx`, pruebas en `auth.test.js` y `LoginPage.test.jsx` |
+| Carpeta privada con CV, informe y transcripción | Tabla `documentos_carpeta`, endpoints `POST/GET /api/postulaciones/:id/documentos[/:tipo]`, `CarpetaPrivada.jsx` |
+| Descargas restringidas y autorización de transcripción | `accesoPostulacion`, `autorizar("ANALISTA","EVALUADOR")`, bandera `autorizacion_transcripcion`, pruebas en `postulaciones.test.js` |
+| Validación de formato y tamaño | `validarDocumento` en `services/cv.js` (PDF/DOC/DOCX/TXT, firma real, 5 MB) |
+| Tutorial guiado para perfiles internos | `TutorialGuiado.jsx`, botón en `Layout.jsx`, pruebas `TutorialGuiado.test.jsx` |
+| Indicadores de jefatura | `PanelJefatura.jsx` con postulaciones, pendientes, entrevistas agendadas, en curso y finalizadas; pruebas `PanelJefatura.test.jsx` |
+| Cobertura mínima de 85% por capa | Frontend 94.06/85.56/95.07/95.88; backend 98.36/87.41/96.73/98.85 en `docs/PRUEBAS.md` |
+| Manual, informe técnico y registro de correcciones | `docs/MANUAL_USUARIO.md`, `docs/INTEGRACION.md`, `docs/RETROALIMENTACION.md` y `docs/evidencias/` |
+| Contribuciones individuales | Historial de Git y `docs/evidencias/contribuciones.txt` |
+
+**Exclusiones acordadas:** Google Calendar/Meet fue cancelado por decisión del
+usuario; no se implementan eventos ni videollamadas. Entra ID es una simulación
+funcional sin registro real en Azure. La autorización de transcripción es una
+confirmación explícita, no una firma electrónica certificada.

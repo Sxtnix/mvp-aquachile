@@ -30,6 +30,7 @@ const filtrosVacios = {
  */
 export default function PanelJefatura({
   solicitudes = [],
+  postulaciones = [],
   obtenerCandidato,
 }) {
   const [filtros, setFiltros] = useState(filtrosVacios);
@@ -48,7 +49,38 @@ export default function PanelJefatura({
   const activas = filtradas.filter(
     (solicitud) => solicitud.estado !== "Finalizada"
   ).length;
+  const pendientes = filtradas.filter(
+    (solicitud) => solicitud.estado === "Pendiente"
+  ).length;
+  const enCurso = filtradas.filter(
+    (solicitud) => solicitud.estado === "En proceso"
+  ).length;
+  const finalizadas = filtradas.filter(
+    (solicitud) => solicitud.estado === "Finalizada"
+  ).length;
+  const entrevistasAgendadas = filtradas.filter(
+    (solicitud) => Boolean(solicitud.fechaEntrevista)
+  ).length;
   const hayFiltros = Object.values(filtros).some(Boolean);
+  const indicadores = [
+    {
+      etiqueta: "Postulaciones",
+      valor: postulaciones.length,
+      icono: "bi-inbox",
+    },
+    {
+      etiqueta: "Pendientes",
+      valor: pendientes,
+      icono: "bi-hourglass-split",
+    },
+    {
+      etiqueta: "Entrevistas agendadas",
+      valor: entrevistasAgendadas,
+      icono: "bi-calendar-event",
+    },
+    { etiqueta: "En curso", valor: enCurso, icono: "bi-arrow-repeat" },
+    { etiqueta: "Finalizadas", valor: finalizadas, icono: "bi-check2-circle" },
+  ];
 
   return (
     <section className="mt-4" aria-labelledby="panel-jefatura-titulo">
@@ -77,6 +109,28 @@ export default function PanelJefatura({
             {vencidas.length} vencidos
           </span>
         </div>
+      </div>
+
+      <div
+        className="row g-2 mb-3 indicadores-jefatura"
+        aria-label="Indicadores de gestión de la jefatura"
+      >
+        {indicadores.map((indicador) => (
+          <div className="col-6 col-md-4 col-xl" key={indicador.etiqueta}>
+            <div className="border rounded p-2 h-100 d-flex align-items-center gap-2">
+              <i
+                className={`bi ${indicador.icono} texto-aqua fs-5`}
+                aria-hidden="true"
+              />
+              <div>
+                <span className="d-block small text-secondary">
+                  {indicador.etiqueta}
+                </span>
+                <strong className="fs-5">{indicador.valor}</strong>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <BarraFiltros

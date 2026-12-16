@@ -31,6 +31,17 @@ const ETIQUETA_ROL = {
   JEFATURA: "Jefatura (solo consulta)",
 };
 
+function descargarBlob(blob, nombreArchivo) {
+  const enlace = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(url);
+}
+
 function cuerpoCandidato(datos) {
   return {
     nombre: datos.nombre,
@@ -163,6 +174,25 @@ export function AppProvider({ children, servicio = null }) {
   const login = useCallback(
     async (email, password) => {
       const sesion = await servicio.iniciarSesion(email, password);
+      setUsuario(sesion);
+      const datos = await servicio.cargarTodo();
+      dispatchLocal({
+        type: "hidratar",
+        datos: { ...datos, perfilActivo: PERFIL_POR_ROL[sesion.rol] || "jefatura" },
+      });
+      return sesion;
+    },
+    [servicio],
+  );
+
+  const loginEntra = useCallback(
+    async (email) => {
+      if (!servicio) {
+        throw new Error(
+          "El acceso con Entra ID requiere el backend conectado.",
+        );
+      }
+      const sesion = await servicio.iniciarSesionEntra(email);
       setUsuario(sesion);
       const datos = await servicio.cargarTodo();
       dispatchLocal({
@@ -376,14 +406,41 @@ export function AppProvider({ children, servicio = null }) {
         throw new Error("La descarga del CV requiere el backend conectado.");
       }
       const blob = await servicio.descargarCv(postulacionId);
-      const enlace = document.createElement("a");
-      const url = URL.createObjectURL(blob);
-      enlace.href = url;
-      enlace.download = nombreArchivo;
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      URL.revokeObjectURL(url);
+      descargarBlob(blob, nombreArchivo);
+      return true;
+    },
+    [servicio],
+  );
+
+  const subirDocumentoPostulacion = useCallback(
+    async (postulacionId, documento) => {
+      if (!servicio) {
+        throw new Error(
+          "La carga de documentos requiere el backend conectado.",
+        );
+      }
+      const resultado = await servicio.subirDocumentoPostulacion(
+        postulacionId,
+        documento,
+      );
+      await recargar();
+      return resultado;
+    },
+    [servicio, recargar],
+  );
+
+  const descargarDocumentoPostulacion = useCallback(
+    async (postulacionId, tipo, nombreArchivo = tipo) => {
+      if (!servicio) {
+        throw new Error(
+          "La descarga de documentos requiere el backend conectado.",
+        );
+      }
+      const blob = await servicio.descargarDocumentoPostulacion(
+        postulacionId,
+        tipo,
+      );
+      descargarBlob(blob, nombreArchivo);
       return true;
     },
     [servicio],
@@ -450,11 +507,14 @@ export function AppProvider({ children, servicio = null }) {
       puede,
       dispatch,
       login,
+      loginEntra,
       logout,
       postularPublico,
       analizarIa: analizarIaSolicitud,
       revisarIa: revisarIaSolicitud,
       descargarCv,
+      subirDocumentoPostulacion,
+      descargarDocumentoPostulacion,
       cargarNotificaciones,
       cargarEstadoCorreo,
       enviarCorreoPrueba,
@@ -494,11 +554,14 @@ export function AppProvider({ children, servicio = null }) {
       puede,
       dispatch,
       login,
+      loginEntra,
       logout,
       postularPublico,
       analizarIaSolicitud,
       revisarIaSolicitud,
       descargarCv,
+      subirDocumentoPostulacion,
+      descargarDocumentoPostulacion,
       cargarNotificaciones,
       cargarEstadoCorreo,
       enviarCorreoPrueba,

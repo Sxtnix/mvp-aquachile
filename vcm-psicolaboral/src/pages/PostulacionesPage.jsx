@@ -1,15 +1,30 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { useApp } from "../context/AppContext.jsx";
 import BuscadorExpandible from "../components/BuscadorExpandible.jsx";
 import BarraFiltros from "../components/BarraFiltros.jsx";
+import CarpetaPrivada from "../components/CarpetaPrivada.jsx";
 import EtiquetaEstado from "../components/EtiquetaEstado.jsx";
 import { formatFecha } from "../utils/fechas.js";
 
 export default function PostulacionesPage() {
-  const { postulaciones, descargarCv, usaApi, limpiarError } = useApp();
+  const {
+    postulaciones,
+    descargarCv,
+    subirDocumentoPostulacion,
+    descargarDocumentoPostulacion,
+    usaApi,
+    limpiarError,
+    perfilActivo,
+  } = useApp();
   const [texto, setTexto] = useState("");
   const [descargando, setDescargando] = useState(null);
+  const [carpetaAbierta, setCarpetaAbierta] = useState(null);
   const [error, setError] = useState("");
+
+  if (perfilActivo === "jefatura") {
+    return <Navigate to="/" replace />;
+  }
 
   const consulta = texto.trim().toLowerCase();
   const visibles = postulaciones.filter((postulacion) => {
@@ -48,8 +63,9 @@ export default function PostulacionesPage() {
             </span>
             <h1 className="h3 mb-1">Postulaciones y carpetas CV</h1>
             <p className="text-secondary mb-0">
-              Cada postulación tiene una carpeta identificada y un archivo
-              privado, descargable solo por el equipo autorizado.
+              Cada postulación tiene una carpeta privada con su currículum,
+              informe psicolaboral y transcripción, descargables solo por el
+              equipo autorizado.
             </p>
           </div>
           <span className="badge-vc estado-publicada align-self-start align-self-md-center">
@@ -124,49 +140,94 @@ export default function PostulacionesPage() {
                   <th>Fecha</th>
                   <th>Estado</th>
                   <th className="text-end">Currículum</th>
+                  <th className="text-end">Carpeta privada</th>
                 </tr>
               </thead>
               <tbody>
                 {visibles.map((postulacion) => (
-                  <tr key={postulacion.id}>
-                    <td>
-                      <code className="small">{postulacion.folio}</code>
-                    </td>
-                    <td>
-                      <span className="fw-semibold d-block">
-                        {postulacion.candidato?.nombre || "Sin candidato"}
-                      </span>
-                      <span className="small text-secondary">
-                        {postulacion.candidato?.correo}
-                      </span>
-                    </td>
-                    <td>{postulacion.oferta?.cargo || "—"}</td>
-                    <td>{postulacion.oferta?.departamento || "—"}</td>
-                    <td>
-                      <code className="small">{postulacion.carpeta || "—"}</code>
-                    </td>
-                    <td>{formatFecha(postulacion.fecha)}</td>
-                    <td>
-                      <EtiquetaEstado estado={postulacion.estado || "Recibida"} />
-                    </td>
-                    <td className="text-end">
-                      {postulacion.tieneCv ? (
+                  <Fragment key={postulacion.id}>
+                    <tr>
+                      <td>
+                        <code className="small">{postulacion.folio}</code>
+                      </td>
+                      <td>
+                        <span className="fw-semibold d-block">
+                          {postulacion.candidato?.nombre || "Sin candidato"}
+                        </span>
+                        <span className="small text-secondary">
+                          {postulacion.candidato?.correo}
+                        </span>
+                      </td>
+                      <td>{postulacion.oferta?.cargo || "—"}</td>
+                      <td>{postulacion.oferta?.departamento || "—"}</td>
+                      <td>
+                        <code className="small">
+                          {postulacion.carpeta || "—"}
+                        </code>
+                      </td>
+                      <td>{formatFecha(postulacion.fecha)}</td>
+                      <td>
+                        <EtiquetaEstado
+                          estado={postulacion.estado || "Recibida"}
+                        />
+                      </td>
+                      <td className="text-end">
+                        {postulacion.tieneCv ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-marca"
+                            onClick={() => descargar(postulacion)}
+                            disabled={descargando === postulacion.id}
+                          >
+                            <i
+                              className="bi bi-download me-1"
+                              aria-hidden="true"
+                            />
+                            {descargando === postulacion.id
+                              ? "Descargando…"
+                              : postulacion.archivo?.nombreOriginal || "CV"}
+                          </button>
+                        ) : (
+                          <span className="small text-secondary">
+                            Sin archivo
+                          </span>
+                        )}
+                      </td>
+                      <td className="text-end">
                         <button
                           type="button"
-                          className="btn btn-sm btn-outline-marca"
-                          onClick={() => descargar(postulacion)}
-                          disabled={descargando === postulacion.id}
+                          className="btn btn-sm btn-outline-secondary"
+                          aria-expanded={carpetaAbierta === postulacion.id}
+                          aria-controls={`carpeta-${postulacion.id}`}
+                          onClick={() =>
+                            setCarpetaAbierta((actual) =>
+                              actual === postulacion.id ? null : postulacion.id,
+                            )
+                          }
                         >
-                          <i className="bi bi-download me-1" aria-hidden="true" />
-                          {descargando === postulacion.id
-                            ? "Descargando…"
-                            : postulacion.archivo?.nombreOriginal || "CV"}
+                          <i
+                            className="bi bi-folder2-open me-1"
+                            aria-hidden="true"
+                          />
+                          {carpetaAbierta === postulacion.id
+                            ? "Ocultar carpeta"
+                            : "Ver carpeta"}
                         </button>
-                      ) : (
-                        <span className="small text-secondary">Sin archivo</span>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                    {carpetaAbierta === postulacion.id ? (
+                      <tr id={`carpeta-${postulacion.id}`}>
+                        <td colSpan={9} className="bg-light">
+                          <CarpetaPrivada
+                            postulacion={postulacion}
+                            onSubir={subirDocumentoPostulacion}
+                            onDescargarDocumento={descargarDocumentoPostulacion}
+                            onDescargarCv={() => descargar(postulacion)}
+                          />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

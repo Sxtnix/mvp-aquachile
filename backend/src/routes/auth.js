@@ -16,13 +16,44 @@ import {
   opcionesCookieRefresh,
 } from "../services/tokens.js";
 
+export const DOMINIO_CORPORATIVO = "aquachile.cl";
+
 const loginSchema = z.object({
   email: z.string().trim().email("Correo inválido.").max(200),
   password: z.string().min(1, "La contraseña es obligatoria.").max(200),
 });
 
+const entraSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Correo inválido.")
+    .max(200),
+});
+
+export function esCorreoCoorporativo(email) {
+  const partes = String(email || "")
+    .trim()
+    .toLowerCase()
+    .split("@");
+  return (
+    partes.length === 2 &&
+    partes[0].length > 0 &&
+    partes[1] === DOMINIO_CORPORATIVO
+  );
+}
+
 function aUsuario(r) {
   return { id: r.id, nombre: r.nombre, email: r.email, rol: r.rol };
+}
+
+async function emitirSesion(db, usuario, res) {
+  await emitirRefresh(db, usuario.id, res);
+  return {
+    accessToken: firmarAccessToken(usuario),
+    usuario: aUsuario(usuario),
+  };
 }
 
 export function authRouter() {
@@ -34,6 +65,12 @@ export function authRouter() {
     asincrono(async (req, res) => {
       const db = req.app.locals.db;
       const { email, password } = req.body;
+      if (!esCorreoCoorporativo(email)) {
+        throw new HttpError(
+          403,
+          "Solo se permite acceso con correo corporativo @aquachile.cl.",
+        );
+      }
       const { rows } = await db.query(
         "SELECT * FROM usuarios WHERE LOWER(email) = LOWER($1)",
         [email],
@@ -48,10 +85,40 @@ export function authRouter() {
         throw new HttpError(403, "La cuenta está deshabilitada.");
       }
 
-      await emitirRefresh(db, usuario.id, res);
+      res.json(await emitirSesion(db, usuario, res));
+    }),
+  );
+
+  router.post(
+    "/entra",
+    validar(entraSchema),
+    asincrono(async (req, res) => {
+      const db = req.app.locals.db;
+      const { email } = req.body;
+      if (!esCorreoCoorporativo(email)) {
+        throw new HttpError(
+          403,
+          "Solo se permite acceso con correo corporativo @aquachile.cl.",
+        );
+      }
+      const { rows } = await db.query(
+        "SELECT * FROM usuarios WHERE LOWER(email) = LOWER($1)",
+        [email],
+      );
+      const usuario = rows[0];
+      if (!usuario) {
+        throw new HttpError(
+          401,
+          "No existe una cuenta corporativa activa asociada a este correo.",
+        );
+      }
+      if (!usuario.activo) {
+        throw new HttpError(403, "La cuenta está deshabilitada.");
+      }
+
       res.json({
-        accessToken: firmarAccessToken(usuario),
-        usuario: aUsuario(usuario),
+        ...(await emitirSesion(db, usuario, res)),
+        proveedor: "Entra ID (simulado)",
       });
     }),
   );

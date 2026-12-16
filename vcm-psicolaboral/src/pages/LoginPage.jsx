@@ -4,13 +4,16 @@ import { useApp } from "../context/AppContext.jsx";
 import logo from "../assets/logo-aquachile.png";
 
 export default function LoginPage() {
-  const { login, autenticado, cargandoSesion, usaApi } = useApp();
+  const { login, loginEntra, autenticado, cargandoSesion, usaApi } = useApp();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [emailEntra, setEmailEntra] = useState("analista@aquachile.cl");
+  const [errorEntra, setErrorEntra] = useState("");
+  const [enviandoEntra, setEnviandoEntra] = useState(false);
 
   if (!usaApi) {
     return <Navigate to="/" replace />;
@@ -31,6 +34,29 @@ export default function LoginPage() {
       setError(fallo.message || "No fue posible iniciar sesión.");
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const enviarEntra = async (evento) => {
+    evento.preventDefault();
+    setErrorEntra("");
+    setEnviandoEntra(true);
+    try {
+      const correo = emailEntra.trim().toLowerCase();
+      if (!correo.endsWith("@aquachile.cl")) {
+        setErrorEntra(
+          "Solo se permite acceso con correo corporativo @aquachile.cl.",
+        );
+        return;
+      }
+      await loginEntra(correo);
+      navegar(ubicacion.state?.desde || "/", { replace: true });
+    } catch (fallo) {
+      setErrorEntra(
+        fallo.message || "No fue posible iniciar sesión con Entra ID.",
+      );
+    } finally {
+      setEnviandoEntra(false);
     }
   };
 
@@ -143,6 +169,77 @@ export default function LoginPage() {
                     )}
                   </button>
                 </form>
+
+                <div className="border-top mt-4 pt-3">
+                  <h3 className="h6 mb-1">
+                    <i
+                      className="bi bi-microsoft me-1"
+                      aria-hidden="true"
+                    />
+                    Acceso con Entra ID (simulado)
+                  </h3>
+                  <p className="small text-secondary mb-3">
+                    Simulación funcional del inicio de sesión federado con
+                    Microsoft Entra ID. Solo se aceptan cuentas activas con
+                    dominio corporativo <code>@aquachile.cl</code>.
+                  </p>
+                  <form onSubmit={enviarEntra} noValidate>
+                    <div className="mb-3">
+                      <label className="form-label" htmlFor="entra-email">
+                        Correo corporativo Entra ID
+                      </label>
+                      <input
+                        id="entra-email"
+                        type="email"
+                        className="form-control"
+                        value={emailEntra}
+                        onChange={(evento) =>
+                          setEmailEntra(evento.target.value)
+                        }
+                        autoComplete="username"
+                        placeholder="analista@aquachile.cl"
+                        required
+                      />
+                    </div>
+
+                    {errorEntra ? (
+                      <div
+                        className="alert alert-danger small py-2"
+                        role="alert"
+                      >
+                        <i
+                          className="bi bi-exclamation-circle me-1"
+                          aria-hidden="true"
+                        />
+                        {errorEntra}
+                      </div>
+                    ) : null}
+
+                    <button
+                      type="submit"
+                      className="btn btn-outline-marca w-100"
+                      disabled={enviandoEntra || cargandoSesion}
+                    >
+                      {enviandoEntra ? (
+                        <>
+                          <span
+                            className="spinner-border spinner-border-sm me-2"
+                            aria-hidden="true"
+                          />
+                          Conectando con Entra ID…
+                        </>
+                      ) : (
+                        <>
+                          <i
+                            className="bi bi-shield-lock me-1"
+                            aria-hidden="true"
+                          />
+                          Acceder con Entra ID
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
 
                 <div className="alert alert-info small mt-4 mb-0">
                   <p className="fw-semibold mb-1">

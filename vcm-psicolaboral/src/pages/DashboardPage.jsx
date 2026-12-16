@@ -21,6 +21,7 @@ export default function DashboardPage() {
     solicitudesVisibles,
     evaluaciones,
     ofertas,
+    postulaciones,
     perfil,
     perfilActivo,
     puede,
@@ -35,7 +36,7 @@ export default function DashboardPage() {
   const recientes = [...candidatos].slice(-3).reverse();
   const portal = resumenPortal(ofertas, solicitudes);
   const postulacionesPortal = solicitudes
-    .filter((solicitud) => solicitud.canal === "Portal público")
+    .filter((solicitud) => solicitud.postulacionId || solicitud.postulacion)
     .slice(-3)
     .reverse();
 
@@ -250,6 +251,7 @@ export default function DashboardPage() {
       {perfilActivo === "jefatura" ? (
         <PanelJefatura
           solicitudes={solicitudesVisibles}
+          postulaciones={postulaciones}
           obtenerCandidato={obtenerCandidato}
         />
       ) : null}

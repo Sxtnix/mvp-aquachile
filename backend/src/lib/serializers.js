@@ -102,7 +102,39 @@ export function aBitacora(r) {
   };
 }
 
+export function aDocumento(r) {
+  if (!r || !r.id) return null;
+  return {
+    id: r.id,
+    tipo: r.tipo,
+    nombreOriginal: r.nombre_original,
+    mime: r.mime,
+    tamano: Number(r.tamano),
+    sha256: r.sha256,
+    autorizacionTranscripcion: Boolean(r.autorizacion_transcripcion),
+    subidoPor: r.subido_por || "",
+    subidoEn: r.subido_en,
+  };
+}
+
+function aDocumentoDePostulacion(r, prefijo) {
+  const id = r[`${prefijo}_id`];
+  if (!id) return null;
+  return {
+    id,
+    tipo: prefijo,
+    nombreOriginal: r[`${prefijo}_nombre`],
+    mime: r[`${prefijo}_mime`],
+    tamano: Number(r[`${prefijo}_tamano`]),
+    autorizacionTranscripcion: Boolean(r[`${prefijo}_autorizacion`]),
+    subidoPor: r[`${prefijo}_subido_por`] || "",
+    subidoEn: r[`${prefijo}_subido_en`],
+  };
+}
+
 export function aPostulacion(r) {
+  const informe = aDocumentoDePostulacion(r, "informe");
+  const transcripcion = aDocumentoDePostulacion(r, "transcripcion");
   return {
     id: r.id,
     folio: r.folio,
@@ -123,6 +155,9 @@ export function aPostulacion(r) {
           sha256: r.sha256,
         }
       : null,
+    documentos: { informe, transcripcion },
+    tieneInforme: Boolean(informe),
+    tieneTranscripcion: Boolean(transcripcion),
     candidato: r.candidato_nombre
       ? {
           id: r.candidato_id,

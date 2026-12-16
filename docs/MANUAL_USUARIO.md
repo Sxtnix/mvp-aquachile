@@ -15,11 +15,16 @@ hay conexión, revisa que `backend` esté ejecutándose en el puerto 3001.
 
 | Rol | Correo | Contraseña | Puede hacer |
 |---|---|---|---|
-| Analista de Reclutamiento | `analista@aquachile.cl` | `AquaChile2026!` | Candidatos, ofertas, solicitudes y revisión de IA |
-| Profesional Evaluador | `evaluador@aquachile.cl` | `AquaChile2026!` | Ver sus solicitudes, evaluar y descargar CV asignados |
-| Jefatura | `jefatura@aquachile.cl` | `AquaChile2026!` | Consultar dashboard, ofertas y solicitudes |
+| Analista de Reclutamiento | `analista@aquachile.cl` | `AquaChile2026!` | Candidatos, ofertas, solicitudes, carpeta privada y revisión de IA |
+| Profesional Evaluador | `evaluador@aquachile.cl` | `AquaChile2026!` | Ver sus solicitudes, evaluar y gestionar la carpeta privada de sus asignados |
+| Jefatura | `jefatura@aquachile.cl` | `AquaChile2026!` | Consultar dashboard, indicadores, ofertas y solicitudes (sin documentos) |
+
+Todas las cuentas usan el dominio corporativo `@aquachile.cl`. Un correo de otro
+dominio es rechazado, tanto en el login tradicional como en Entra ID.
 
 ## 2. Iniciar y cerrar sesión
+
+### Login con contraseña
 
 1. Abre `/login` o usa **Acceso equipo** desde el portal.
 2. Ingresa tu correo institucional y contraseña.
@@ -28,6 +33,24 @@ hay conexión, revisa que `backend` esté ejecutándose en el puerto 3001.
    se renueva automáticamente.
 5. Para salir, usa **Cerrar sesión** en la barra superior. La cookie de refresh
    se revoca en el servidor.
+
+### Acceso con Entra ID (simulado)
+
+La pantalla de login incluye el bloque **Acceso con Entra ID (simulado)**, que
+representa el inicio de sesión federado con Microsoft Entra ID sin depender de
+una cuenta real de Azure.
+
+1. Escribe un correo corporativo activo, por ejemplo
+   `analista@aquachile.cl`.
+2. Pulsa **Acceder con Entra ID**.
+3. Si el dominio es distinto de `@aquachile.cl`, la interfaz muestra el rechazo
+   antes de llamar al servidor. El backend vuelve a validar el dominio.
+4. Si la cuenta no existe o está deshabilitada, verás un mensaje de error.
+5. Si la cuenta es válida, se emite la misma sesión JWT que el login con
+   contraseña y se abre el dashboard.
+
+Este flujo es una **simulación funcional**: valida identidad corporativa y
+dominio, pero no hay registro de aplicación en Azure ni tokens de Microsoft.
 
 Si ves “Credenciales incorrectas”, revisa el correo y la contraseña. Tras varios
 intentos fallidos el servidor aplica un límite temporal.
@@ -46,12 +69,17 @@ Muestra:
 Con el perfil **Jefatura** el dashboard muestra además el **Control de gestión
 de la jefatura**, con:
 
+- cinco indicadores del proceso: **Postulaciones**, **Pendientes**,
+  **Entrevistas agendadas**, **En curso** y **Finalizadas**;
 - filtros por texto, estado, familia, responsable y rango de fechas;
 - tabla de **carga por responsable** (casos activos, pendientes, en proceso y
   finalizados, con barra de distribución);
 - lista de **casos vencidos o atrasados**: toda solicitud no finalizada cuya
   entrevista ya pasó o que lleva más de 30 días abierta, indicando el motivo;
 - indicadores de casos activos y vencidos, con botón para limpiar filtros.
+
+Los cinco indicadores respetan los filtros aplicados. **Postulaciones** muestra
+el total recibido desde el portal público.
 
 El aviso superior indica si estás en **backend local conectado** o en **modo
 demostración**. En modo conectado los cambios se guardan y persisten.
@@ -129,18 +157,53 @@ Al finalizar verás:
 Si el correo ya postuló a la misma oferta, el sistema lo informa y evita
 duplicados. Si la oferta cerró, no permite postular.
 
-## 7. Postulaciones y currículums
+## 7. Postulaciones y carpeta privada
 
 La sección **Postulaciones** (Analista y Evaluador) muestra:
 
 - folio, postulante, oferta y departamento;
-- carpeta CV y fecha;
-- estado de la postulación;
-- botón para **descargar el currículum**.
+- carpeta privada y fecha;
+- estado de la postulación y existencia de informe/transcripción;
+- botón **Ver carpeta** para desplegar el panel de documentos.
 
-La descarga exige sesión y permisos. El evaluador solo puede descargar CV de
-candidatos con una solicitud asignada a su nombre. El archivo se entrega como
-adjunto y no tiene URL pública.
+### Contenido de la carpeta
+
+Cada postulación puede contener:
+
+| Documento | Formatos | Límite | Requisito |
+|---|---|---|---|
+| Currículum (CV) | PDF, DOC, DOCX | 5 MB | Se recibe en la postulación pública |
+| Informe psicolaboral | PDF, DOC, DOCX | 5 MB | Firma real válida |
+| Transcripción o notas de entrevista | PDF, DOC, DOCX, TXT | 5 MB | Autorización explícita |
+
+### Subir el informe psicolaboral
+
+1. Pulsa **Ver carpeta** en la fila de la postulación.
+2. En la tarjeta **Informe psicolaboral**, selecciona el archivo.
+3. Pulsa **Subir informe**.
+4. Si el formato, la firma o el tamaño no son válidos, verás el error y el
+   archivo no se guarda. Si ya existía un informe, se reemplaza.
+
+### Subir la transcripción o notas de entrevista
+
+1. Selecciona el archivo en **Transcripción / notas de entrevista**.
+2. Marca la casilla **Cuento con autorización del candidato para usar la
+   transcripción de la entrevista**.
+3. Pulsa **Subir transcripción**.
+
+La autorización es obligatoria: sin ella la interfaz y el backend rechazan la
+carga. Una transcripción sin autorización registrada tampoco se puede descargar.
+El panel muestra la etiqueta **Autorización registrada** o **Sin autorización**.
+
+### Descargar documentos
+
+- **Descargar CV**, **Descargar informe** y **Descargar transcripción** exigen
+  sesión y permisos.
+- El evaluador solo accede a postulaciones de candidatos con una solicitud
+  asignada a su nombre.
+- **Jefatura no descarga documentos.**
+- Los archivos se entregan como adjunto, con `Cache-Control: private, no-store`,
+  y no tienen URL pública.
 
 Al registrar una postulación, el portal envía automáticamente una confirmación
 al postulante y un aviso a los analistas (ver sección 14).
@@ -234,9 +297,14 @@ Consideraciones:
 
 - Usa datos ficticios en demostraciones.
 - No compartas tu contraseña ni la API key.
-- Descarga currículums solo cuando sea necesario para el proceso.
+- Descarga currículums, informes y transcripciones solo cuando sea necesario
+  para el proceso.
+- No compartas transcripciones ni informes fuera del equipo autorizado.
 - Cierra sesión al terminar en un equipo compartido.
 - Recuerda que el análisis de IA es una ayuda, no un veredicto.
+
+Los documentos de la carpeta privada se almacenan en la base local y no se
+adjuntan a los correos transaccionales.
 
 ## 13. Problemas frecuentes
 
@@ -251,6 +319,12 @@ Consideraciones:
 | “Sin permisos” | La cuenta no tiene el rol o la solicitud no está asignada |
 | No puedo eliminar una oferta | Tiene postulaciones: ciérrala en su lugar |
 | El CV no se adjunta | Usa PDF/DOC/DOCX real, menor a 5 MB |
+| No puedo acceder con mi correo | Usa una cuenta `@aquachile.cl`; otros dominios se rechazan |
+| Entra ID indica que no hay cuenta activa | El correo debe existir en las cuentas internas y estar habilitado |
+| No puedo subir el informe | Usa PDF/DOC/DOCX con firma válida y menos de 5 MB |
+| No puedo subir la transcripción | Marca la autorización y usa PDF/DOC/DOCX/TXT de hasta 5 MB |
+| No puedo descargar la transcripción | No tiene autorización registrada o no tienes acceso a la postulación |
+| No encuentro cómo agendar la entrevista | La integración con Google Calendar/Meet está fuera de alcance; registra la fecha en la solicitud |
 | Los datos volvieron al inicio | Se eliminó `backend/data/aquachile` o se está en modo demo |
 
 ## 14. Notificaciones por correo (Resend)
@@ -287,8 +361,49 @@ Consideraciones:
 - La configuración (`RESEND_API_KEY`, remitente y casilla de prueba) vive solo
   en `backend/.env` y no debe compartirse ni subirse al repositorio.
 
-## 15. Detener la aplicación
+## 15. Tutorial guiado
+
+La barra superior incluye el botón **Tutorial guiado**. Al pulsarlo se abre una
+ventana con pasos adaptados al perfil activo:
+
+- **Analista:** dashboard, candidatos/ofertas, solicitudes, carpeta privada y
+  notificaciones.
+- **Evaluador:** bandeja asignada, registro de evaluación, carpeta privada y
+  protección de antecedentes.
+- **Jefatura:** supervisión, filtros y carga, casos vencidos y auditoría de
+  notificaciones.
+
+Cada paso muestra ícono, título, explicación y, cuando corresponde, un enlace
+directo a la sección. Usa **Siguiente**, **Anterior** y **Finalizar**; también
+puedes cerrar con la X o la tecla `Esc`. El tutorial es solo informativo y no
+modifica datos.
+
+## 16. Detener la aplicación
 
 En cada terminal, pulsa `Ctrl+C`. Los datos quedan en
 `backend/data/aquachile`. Para reiniciar la demo desde cero, detén el backend y
 elimina esa carpeta.
+
+## 17. Capturas de referencia
+
+Las imágenes están en [`docs/evidencias/`](evidencias):
+
+- `login-entra-escritorio.png`: login con el bloque de Entra ID simulado.
+- `dashboard-analista-escritorio.png`: dashboard del analista.
+- `tutorial-analista-escritorio.png`: tutorial guiado por pasos.
+- `carpeta-privada-escritorio.png`: carpeta con CV, informe y transcripción
+  autorizada.
+- `dashboard-jefatura-escritorio.png`: cinco indicadores y panel de gestión de
+  jefatura.
+- Capturas anteriores de candidatos, ofertas, solicitudes y dashboard en
+  escritorio, tablet y móvil.
+
+## 18. Alcance excluido
+
+- **Google Calendar / Google Meet:** la integración fue cancelada por decisión
+  del usuario. Las entrevistas se registran con fecha en la solicitud, sin crear
+  eventos ni videollamadas.
+- **Entra ID real:** el acceso es una simulación funcional, sin registro de
+  aplicación en Azure.
+- **Firma electrónica:** la autorización de la transcripción es una confirmación
+  explícita, no una firma digital certificada.

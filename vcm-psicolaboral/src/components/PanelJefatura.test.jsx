@@ -51,9 +51,13 @@ const solicitudes = [
   },
 ];
 
-function pintar(datos = solicitudes) {
+function pintar(datos = solicitudes, postulaciones = []) {
   return renderConContexto(
-    <PanelJefatura solicitudes={datos} obtenerCandidato={obtenerCandidato} />,
+    <PanelJefatura
+      solicitudes={datos}
+      postulaciones={postulaciones}
+      obtenerCandidato={obtenerCandidato}
+    />,
     { ruta: "/" }
   );
 }
@@ -142,6 +146,30 @@ describe("PanelJefatura", () => {
     expect(screen.getByText(/4 de 4 solicitudes en seguimiento/i)).toBeInTheDocument();
     expect(screen.getByText("3 casos activos")).toBeInTheDocument();
     expect(screen.getByText("2 vencidos")).toBeInTheDocument();
+  });
+
+  it("muestra indicadores de postulaciones, pendientes, entrevistas, en curso y finalizadas", () => {
+    pintar(solicitudes, [{ id: 5, folio: "AQ-1" }]);
+    const region = screen.getByLabelText(
+      /indicadores de gestión de la jefatura/i,
+    );
+    const valor = (etiqueta) =>
+      within(region).getByText(etiqueta).parentElement.querySelector("strong")
+        .textContent;
+
+    expect(valor("Postulaciones")).toBe("1");
+    expect(valor("Pendientes")).toBe("2");
+    expect(valor("Entrevistas agendadas")).toBe("2");
+    expect(valor("En curso")).toBe("1");
+    expect(valor("Finalizadas")).toBe("1");
+
+    fireEvent.change(screen.getByLabelText("Estado"), {
+      target: { value: "Finalizada" },
+    });
+    expect(valor("Pendientes")).toBe("0");
+    expect(valor("Entrevistas agendadas")).toBe("1");
+    expect(valor("En curso")).toBe("0");
+    expect(valor("Finalizadas")).toBe("1");
   });
 
   it("limpia solo el texto del buscador", () => {

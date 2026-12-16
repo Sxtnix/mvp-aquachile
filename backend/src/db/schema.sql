@@ -87,6 +87,22 @@ CREATE TABLE IF NOT EXISTS postulaciones (
   UNIQUE (oferta_id, candidato_id)
 );
 
+CREATE TABLE IF NOT EXISTS documentos_carpeta (
+  id SERIAL PRIMARY KEY,
+  carpeta_id INTEGER REFERENCES carpetas_cv(id) ON DELETE SET NULL,
+  postulacion_id INTEGER NOT NULL REFERENCES postulaciones(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('informe', 'transcripcion')),
+  nombre_original TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  tamano INTEGER NOT NULL,
+  sha256 TEXT NOT NULL,
+  contenido BYTEA NOT NULL,
+  autorizacion_transcripcion BOOLEAN NOT NULL DEFAULT FALSE,
+  subido_por TEXT NOT NULL DEFAULT '',
+  subido_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (postulacion_id, tipo)
+);
+
 CREATE TABLE IF NOT EXISTS solicitudes (
   id SERIAL PRIMARY KEY,
   candidato_id INTEGER NOT NULL REFERENCES candidatos(id) ON DELETE CASCADE,
@@ -173,3 +189,4 @@ CREATE INDEX IF NOT EXISTS idx_solicitudes_responsable ON solicitudes(responsabl
 CREATE INDEX IF NOT EXISTS idx_ofertas_estado ON ofertas(estado);
 CREATE INDEX IF NOT EXISTS idx_postulaciones_oferta ON postulaciones(oferta_id);
 CREATE INDEX IF NOT EXISTS idx_bitacora_solicitud ON bitacora(solicitud_id);
+CREATE INDEX IF NOT EXISTS idx_documentos_postulacion ON documentos_carpeta(postulacion_id);

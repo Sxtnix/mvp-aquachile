@@ -114,12 +114,12 @@ export async function refrescarSesion() {
   return refrescando;
 }
 
-export async function iniciarSesion(email, password) {
-  const respuesta = await fetch(url("/auth/login"), {
+async function iniciarSesionEn(ruta, cuerpo) {
+  const respuesta = await fetch(url(ruta), {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(cuerpo),
   });
   const datos = await interpretar(respuesta);
   if (!respuesta.ok) {
@@ -127,6 +127,14 @@ export async function iniciarSesion(email, password) {
   }
   accessToken = datos.accessToken;
   return datos.usuario;
+}
+
+export async function iniciarSesion(email, password) {
+  return iniciarSesionEn("/auth/login", { email, password });
+}
+
+export async function iniciarSesionEntra(email) {
+  return iniciarSesionEn("/auth/entra", { email });
 }
 
 export async function cerrarSesion() {
@@ -234,6 +242,34 @@ export async function descargarCv(postulacionId) {
   return datos;
 }
 
+export async function subirDocumentoPostulacion(
+  postulacionId,
+  { tipo, archivo, autorizacionTranscripcion = false },
+) {
+  const formulario = new FormData();
+  formulario.append("tipo", tipo);
+  formulario.append("archivo", archivo);
+  if (autorizacionTranscripcion) {
+    formulario.append("autorizacionTranscripcion", "true");
+  }
+  const { datos } = await peticion(
+    `/postulaciones/${postulacionId}/documentos`,
+    {
+      method: "POST",
+      body: formulario,
+    },
+  );
+  return datos;
+}
+
+export async function descargarDocumentoPostulacion(postulacionId, tipo) {
+  const { datos } = await peticion(
+    `/postulaciones/${postulacionId}/documentos/${tipo}`,
+    { binario: true },
+  );
+  return datos;
+}
+
 export async function analizarIa(solicitudId) {
   const { datos } = await peticion(`/solicitudes/${solicitudId}/analisis`, {
     method: "POST",
@@ -282,6 +318,7 @@ export async function enviarCorreoPrueba(para = "") {
 export const servicioApi = {
   modo: "api",
   iniciarSesion,
+  iniciarSesionEntra,
   cerrarSesion,
   refrescarSesion,
   cargarTodo,
@@ -289,6 +326,8 @@ export const servicioApi = {
   obtenerOfertaPublica,
   postularPublico,
   descargarCv,
+  subirDocumentoPostulacion,
+  descargarDocumentoPostulacion,
   analizarIa,
   revisarIa,
   listarNotificaciones,

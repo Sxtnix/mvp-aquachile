@@ -27,32 +27,41 @@
   `useReducer`. El estado local sigue funcionando sin backend para pruebas y
   demostraciones, pero en `main.jsx` se inyecta `servicioApi`.
 - **Backend:** Node.js + Express 5, Zod para validar, JWT para sesión, PGlite
-  o PostgreSQL como base, Groq para el análisis de currículum.
+  o PostgreSQL como base, Groq para el análisis de currículum y validación de
+  dominio corporativo `@aquachile.cl` con **Entra ID simulado**.
 - **Comunicación:** REST en `/api`. El frontend usa `fetch` con
   `credentials: "include"` para enviar la cookie de refresh.
 
 ## 2. Flujo de sesión y seguridad
 
-1. `POST /api/auth/login` valida correo y contraseña con bcrypt.
-2. El backend devuelve un **access token JWT** (15 minutos) y crea un
+1. `POST /api/auth/login` valida correo y contraseña con bcrypt. Antes de
+   buscar la cuenta exige dominio corporativo `@aquachile.cl`; un correo
+   externo responde `403`.
+2. `POST /api/auth/entra` simula el inicio de sesión federado con Microsoft
+   Entra ID. Recibe solo el correo, valida dominio, existencia y estado de la
+   cuenta, y emite la misma sesión. No hay registro de aplicación en Azure ni
+   tokens de Microsoft; es una simulación funcional documentada.
+3. El backend devuelve un **access token JWT** (15 minutos) y crea un
    **refresh token aleatorio** de 7 días.
-3. El refresh token se guarda **hasheado (SHA-256)** en `refresh_tokens` y se
+4. El refresh token se guarda **hasheado (SHA-256)** en `refresh_tokens` y se
    envía en una cookie `HttpOnly`, `SameSite=Lax`, con `path=/api/auth`.
-4. En cada petición protegida el frontend envía
+5. En cada petición protegida el frontend envía
    `Authorization: Bearer <accessToken>`.
-5. Si la API responde `401`, el cliente ejecuta **una sola vez**
+6. Si la API responde `401`, el cliente ejecuta **una sola vez**
    `POST /api/auth/refresh`. Si funciona, reintenta la petición original; si
    no, limpia el token y la interfaz redirige a `/login`.
-6. `POST /api/auth/logout` revoca el refresh y borra la cookie.
-7. Al recargar la página, el frontend intenta `refresh`; si la cookie sigue
+7. `POST /api/auth/logout` revoca el refresh y borra la cookie.
+8. Al recargar la página, el frontend intenta `refresh`; si la cookie sigue
    vigente recupera usuario y datos sin volver a pedir contraseña.
-8. Los roles se aplican en el backend (`ANALISTA`, `EVALUADOR`, `JEFATURA`) y
+9. Los roles se aplican en el backend (`ANALISTA`, `EVALUADOR`, `JEFATURA`) y
    se reflejan en el frontend con `PERMISOS` y `puede(accion)`.
 
 El evaluador solo puede listar y abrir solicitudes cuyo `responsable` coincide
-con su nombre. La jefatura consulta pero no modifica. El analista administra
-candidatos, ofertas y solicitudes; el evaluador registra evaluaciones y puede
-mover tarjetas en el tablero Kanban (`puede("cambiarEstado")`). La vista Kanban
+con su nombre, y solo accede a la carpeta privada de postulaciones de esos
+candidatos. La jefatura consulta pero no modifica y no descarga documentos. El
+analista administra candidatos, ofertas y solicitudes; el evaluador registra
+evaluaciones y puede mover tarjetas en el tablero Kanban
+(`puede("cambiarEstado")`). La vista Kanban
 y el detalle de solicitud despachan la acción `cambiar-estado`, que en modo API
 se persiste con `PATCH /api/solicitudes/:id/estado` y registra la entrada en la
 bitácora.
@@ -61,13 +70,14 @@ bitácora.
 
 `vcm-psicolaboral/src/api/cliente.js` centraliza:
 
-- `iniciarSesion`, `cerrarSesion`, `refrescarSesion`.
+- `iniciarSesion`, `iniciarSesionEntra`, `cerrarSesion`, `refrescarSesion`.
 - `peticion(ruta, opciones)` con método, cuerpo JSON o `FormData`, token y
   reintento automático tras refresh.
 - `cargarTodo()` para candidatos, ofertas, solicitudes, evaluaciones,
   bitácora, postulaciones y estado de IA.
 - `cargarOfertasPublicas`, `obtenerOfertaPublica`, `postularPublico`.
-- `descargarCv`, `analizarIa`, `revisarIa`.
+- `descargarCv`, `subirDocumentoPostulacion`, `descargarDocumentoPostulacion`,
+  `analizarIa`, `revisarIa`.
 
 La API envuelve las respuestas como `{ datos, total }` o `{ datos }`. El
 cliente **desenvuelve** ese campo una sola vez (`desenvolver`) para que las
@@ -94,7 +104,7 @@ estado real para no dejar datos inconsistentes.
 
 | Ruta | Acceso | Contenido |
 |---|---|---|
-| `/login` | Público | Acceso del equipo interno |
+| `/login` | Público | Acceso interno con contraseña o Entra ID simulado |
 | `/postular` | Público | Portal de ofertas publicadas |
 | `/postular/:ofertaId` | Público | Formulario de postulación con CV |
 | `/` | Protegido | Dashboard (panel de gestión para Jefatura con filtros, carga y casos vencidos) |
@@ -106,7 +116,7 @@ estado real para no dejar datos inconsistentes.
 | `/solicitudes/:id` | Protegido | Detalle, evaluación, IA, CV |
 | `/ofertas` | Protegido | Gestión de ofertas |
 | `/ofertas/nueva`, `/ofertas/:id` | Analista | Alta/edición |
-| `/postulaciones` | Analista/Evaluador | Carpetas CV y descarga privada |
+| `/postulaciones` | Analista/Evaluador | Carpeta privada: CV, informe y transcripción con descarga autorizada |
 
 `RutaProtegida` muestra un estado de carga mientras se recupera la sesión y
 redirige a `/login` si no hay usuario.
@@ -124,7 +134,8 @@ en `/api/docs`. Resumen:
 - `GET /api/publico/postulaciones/:folio?correo=...`
 
 ### Autenticación
-- `POST /api/auth/login`
+- `POST /api/auth/login` (solo cuentas `@aquachile.cl`)
+- `POST /api/auth/entra` (Entra ID simulado, solo cuentas `@aquachile.cl`)
 - `POST /api/auth/refresh`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
@@ -142,6 +153,8 @@ en `/api/docs`. Resumen:
 - `PATCH /api/solicitudes/:id/analisis/revision`
 - `GET /api/postulaciones`, `GET /api/postulaciones/:id`
 - `GET /api/postulaciones/:id/cv`
+- `POST /api/postulaciones/:id/documentos` (`multipart/form-data` con `tipo` y `archivo`)
+- `GET /api/postulaciones/:id/documentos/:tipo` (`informe` o `transcripcion`)
 - `GET /api/dashboard`
 - `GET /api/ia/estado`
 - `GET /api/notificaciones` (`limite`, `tipo`, `estado`, `q`)
@@ -165,6 +178,7 @@ servicio no configurado.
 | `carpetas_cv` | Carpeta lógica identificable por postulante |
 | `archivos_cv` | Archivo real en `BYTEA`, MIME, tamaño, SHA-256 |
 | `postulaciones` | Folio, oferta, candidato, carpeta, fecha y estado |
+| `documentos_carpeta` | Informe psicolaboral y transcripción en `BYTEA`, MIME, tamaño, SHA-256, autorización, autor y fecha |
 | `solicitudes` | Solicitud de evaluación, prioridad, responsable y estados |
 | `evaluaciones` | Resultado, categoría, observaciones y evaluador |
 | `bitacora` | Trazabilidad de cada cambio de estado |
@@ -174,7 +188,7 @@ servicio no configurado.
 Estados de oferta: **Borrador → Publicada → Cerrada**.
 Estados de solicitud: **Pendiente → En proceso → Finalizada**.
 
-## 7. Currículum real y privacidad
+## 7. Carpeta privada: currículum, informe y transcripción
 
 1. El portal envía `multipart/form-data` con `curriculum`, datos personales,
    oferta y consentimiento.
@@ -183,11 +197,23 @@ Estados de solicitud: **Pendiente → En proceso → Finalizada**.
 3. En una transacción crea candidato (o reutiliza por correo), carpeta
    `CV-AÑO-000000-NOMBRE`, archivo en `archivos_cv`, postulación con folio,
    solicitud pendiente y bitácora inicial.
-4. La descarga `GET /api/postulaciones/:id/cv` exige JWT y rol autorizado.
-   Responde con `Content-Disposition: attachment` y
-   `Cache-Control: private, no-store`.
-5. No existe una URL pública ni un directorio estático con los CV. El archivo
-   nunca se escribe con un nombre controlado por el usuario.
+4. El analista o el evaluador asignado pueden subir a la misma carpeta lógica:
+   - `POST /api/postulaciones/:id/documentos` con `tipo=informe` acepta
+     PDF/DOC/DOCX;
+   - con `tipo=transcripcion` acepta PDF/DOC/DOCX/TXT y exige
+     `autorizacionTranscripcion=true`.
+   Ambos validan firma real, tamaño máximo de 5 MB y guardan SHA-256, autor y
+   fecha en `documentos_carpeta`. Un nuevo archivo del mismo tipo reemplaza al
+   anterior (`ON CONFLICT (postulacion_id, tipo)`).
+5. Las descargas `GET /api/postulaciones/:id/cv`,
+   `.../documentos/informe` y `.../documentos/transcripcion` exigen JWT y rol
+   autorizado. Responden con `Content-Disposition: attachment` y
+   `Cache-Control: private, no-store`. La transcripción responde `403` si no
+   tiene autorización registrada.
+6. La jefatura no accede a documentos. El evaluador solo accede a postulaciones
+   de candidatos con una solicitud asignada a su nombre.
+7. No existe una URL pública ni un directorio estático con los archivos. El
+   nombre original se conserva solo como metadato y nunca se usa como ruta.
 
 ## 8. Notificaciones reales con Resend
 
@@ -266,6 +292,10 @@ integración de extremo a extremo.
 | Logo AquaChile en botón hamburguesa | `Layout` incluye el logo dentro de `navbar-toggler` y en la marca; `PortalLayout` también usa el logo |
 | Rellenar zonas vacías | Panel de IA, detalle de oferta con funciones/beneficios/sueldo, tabla de postulaciones con carpeta y CV, resumen y ayudas contextuales |
 | Seguimiento visual del proceso | Tablero Kanban con vista Lista/Kanban en `/solicitudes` y panel de gestión de jefatura en el dashboard con filtros, carga por responsable y casos vencidos |
+| Indicadores de jefatura | Cinco tarjetas derivadas de las solicitudes filtradas (pendientes, entrevistas agendadas, en curso, finalizadas) y del total de postulaciones |
+| Acceso corporativo | Login tradicional y Entra ID simulado rechazan correos fuera de `@aquachile.cl`; la sesión emitida es la misma |
+| Carpeta privada completa | Panel desplegable por postulación con CV, informe psicolaboral y transcripción; validación de formato, firma, tamaño y autorización |
+| Acompañamiento interno | Tutorial guiado por rol desde la barra superior, con pasos, avance y enlaces a cada sección |
 
 ## 11. Configuración y operación
 
@@ -276,3 +306,15 @@ integración de extremo a extremo.
 - Con `DATABASE_URL` se usa PostgreSQL y el mismo esquema.
 - Logs de arranque indican puerto, motor de base, estado de Groq y estado de
   las notificaciones por correo.
+
+## 12. Integraciones y alcance excluido
+
+- **Entra ID:** simulación funcional mediante `POST /api/auth/entra`; no hay
+  registro de aplicación en Azure, validación de tokens de Microsoft ni
+  sincronización de directorio.
+- **Google Calendar / Google Meet:** la integración se evaluó y fue **cancelada
+  por decisión del usuario**. No se crean eventos, invitaciones ni reuniones.
+  La fecha de entrevista se guarda en la solicitud.
+- **Firma electrónica:** la autorización de la transcripción se registra como
+  confirmación explícita y queda asociada al usuario y la fecha, sin firma
+  digital certificada.

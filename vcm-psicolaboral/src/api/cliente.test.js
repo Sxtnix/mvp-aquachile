@@ -259,10 +259,89 @@ describe("cliente API", () => {
     expect(fetchFalso.mock.calls[2][1].method).toBe("PATCH");
   });
 
+  it("inicia sesión con Entra ID y propaga errores de dominio", async () => {
+    const cliente = await cargarCliente();
+    const fetchFalso = vi.fn().mockResolvedValue(
+      json({
+        accessToken: "token-entra",
+        usuario: { nombre: "Camila", rol: "ANALISTA" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchFalso);
+
+    const usuario = await cliente.iniciarSesionEntra("analista@aquachile.cl");
+    expect(usuario.nombre).toBe("Camila");
+    expect(cliente.hayToken()).toBe(true);
+    const [url, opciones] = fetchFalso.mock.calls[0];
+    expect(url).toContain("/auth/entra");
+    expect(opciones.body).toContain("analista@aquachile.cl");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        json(
+          { error: "Solo se permite acceso con correo corporativo @aquachile.cl." },
+          { ok: false, status: 403 },
+        ),
+      ),
+    );
+    await expect(
+      cliente.iniciarSesionEntra("persona@correo.cl"),
+    ).rejects.toThrow(/@aquachile\.cl/);
+  });
+
+  it("sube y descarga documentos de la carpeta privada", async () => {
+    const cliente = await cargarCliente();
+    const fetchFalso = vi
+      .fn()
+      .mockResolvedValueOnce(json({ datos: { id: 11, tipo: "informe" } }))
+      .mockResolvedValueOnce(json({ datos: { id: 12, tipo: "transcripcion" } }))
+      .mockResolvedValueOnce(
+        json({ archivo: true }, { tipo: "application/pdf" }),
+      );
+    vi.stubGlobal("fetch", fetchFalso);
+
+    const archivo = new File(["pdf"], "informe.pdf", {
+      type: "application/pdf",
+    });
+    const informe = await cliente.subirDocumentoPostulacion(5, {
+      tipo: "informe",
+      archivo,
+    });
+    expect(informe.id).toBe(11);
+    const [urlInforme, opcionesInforme] = fetchFalso.mock.calls[0];
+    expect(urlInforme).toContain("/postulaciones/5/documentos");
+    expect(opcionesInforme.method).toBe("POST");
+    expect(opcionesInforme.body).toBeInstanceOf(FormData);
+    expect(opcionesInforme.body.get("tipo")).toBe("informe");
+    expect(opcionesInforme.body.get("archivo")).toBe(archivo);
+    expect(opcionesInforme.body.get("autorizacionTranscripcion")).toBeNull();
+
+    const transcripcion = await cliente.subirDocumentoPostulacion(5, {
+      tipo: "transcripcion",
+      archivo,
+      autorizacionTranscripcion: true,
+    });
+    expect(transcripcion.id).toBe(12);
+    const opcionesTranscripcion = fetchFalso.mock.calls[1][1];
+    expect(opcionesTranscripcion.body.get("autorizacionTranscripcion")).toBe(
+      "true",
+    );
+
+    const blob = await cliente.descargarDocumentoPostulacion(5, "informe");
+    expect(blob).toBeInstanceOf(Blob);
+    expect(fetchFalso.mock.calls[2][0]).toContain(
+      "/postulaciones/5/documentos/informe",
+    );
+  });
+
   it("expone el servicio agregado con el modo api", async () => {
     const { servicioApi } = await cargarCliente();
     expect(servicioApi.modo).toBe("api");
     expect(typeof servicioApi.cargarTodo).toBe("function");
     expect(typeof servicioApi.peticion).toBe("function");
+    expect(typeof servicioApi.iniciarSesionEntra).toBe("function");
+    expect(typeof servicioApi.subirDocumentoPostulacion).toBe("function");
+    expect(typeof servicioApi.descargarDocumentoPostulacion).toBe("function");
   });
 });

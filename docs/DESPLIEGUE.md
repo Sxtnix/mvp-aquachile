@@ -74,6 +74,10 @@ Abrir `http://localhost:5173`. El frontend apunta por defecto a
 | Evaluador | `evaluador@aquachile.cl` | `AquaChile2026!` |
 | Jefatura | `jefatura@aquachile.cl` | `AquaChile2026!` |
 
+También se puede entrar con **Entra ID simulado** usando el correo de cualquiera
+de esas cuentas. Solo se aceptan direcciones `@aquachile.cl`; no se requiere
+registro en Azure porque el flujo es una simulación funcional.
+
 ## Datos y respaldo
 
 - La base local vive en `backend/data/aquachile`. Para reiniciar los datos,
@@ -81,6 +85,9 @@ Abrir `http://localhost:5173`. El frontend apunta por defecto a
   esquema y el seed demo.
 - Los currículums se almacenan en `archivos_cv.contenido` (`BYTEA`) dentro de
   una carpeta lógica `CV-AÑO-NÚMERO-NOMBRE`. No hay URL pública.
+- Los informes psicolaborales y las transcripciones se guardan en
+  `documentos_carpeta.contenido` (`BYTEA`), con SHA-256, autor, fecha y la
+  bandera de autorización de la transcripción.
 - Para respaldar, copia la carpeta `backend/data/aquachile` con el backend
   detenido.
 
@@ -126,14 +133,19 @@ Smoke test manual recomendado:
    `correosConfigurados: true`.
 2. Login del analista y recarga de página: la sesión se recupera con la cookie
    de refresh.
-3. Crear una oferta en borrador y publicarla.
-4. Postular desde el portal público con un PDF real.
-5. Ver la postulación en **Postulaciones**, descargar el CV y comprobar que la
-   carpeta lógica aparece en la tabla.
-6. Generar el análisis con IA y marcar la revisión humana.
-7. Abrir **Notificaciones**, comprobar los correos generados y enviar uno de
+3. Probar **Entra ID simulado** con una cuenta corporativa y con un correo
+   externo; el segundo debe rechazarse.
+4. Crear una oferta en borrador y publicarla.
+5. Postular desde el portal público con un PDF real.
+6. Ver la postulación en **Postulaciones → Ver carpeta**, descargar el CV y
+   comprobar que la carpeta lógica aparece en la tabla.
+7. Subir un informe y una transcripción con autorización; comprobar las
+   validaciones de formato/tamaño y la descarga restringida.
+8. Generar el análisis con IA y marcar la revisión humana.
+9. Abrir **Notificaciones**, comprobar los correos generados y enviar uno de
    prueba; verificar el ID de Resend y el estado **enviado**.
-8. Cerrar sesión y comprobar que el acceso interno vuelve al login.
+10. Abrir el **Tutorial guiado** con cada perfil y revisar los pasos.
+11. Cerrar sesión y comprobar que el acceso interno vuelve al login.
 
 ## Alternativa en contenedor o nube
 
@@ -166,3 +178,12 @@ y los datos se perderían en cada redeploy. Además hay que configurar
   manual de evaluación sigue operativo.
 - El frontend de producción (`dist/`) debe servirse con un servidor estático o
   integrarse al backend; para la entrega se usa Vite en desarrollo.
+- **Entra ID es simulado:** no hay registro de aplicación en Azure, validación
+  de tokens de Microsoft ni sincronización de directorio. La seguridad efectiva
+  proviene de la cuenta interna, bcrypt, JWT y la validación de dominio.
+- **Google Calendar/Meet está fuera de alcance** por cancelación del usuario:
+  no se crean eventos ni videollamadas; la fecha de entrevista se registra en la
+  solicitud.
+- Las capturas de `docs/evidencias/` incluyen las pantallas nuevas (Entra,
+  carpeta privada, tutorial e indicadores) y las capturas responsivas previas.
+  Si se cambia la interfaz, deben regenerarse antes de la entrega.

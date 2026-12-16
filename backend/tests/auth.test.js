@@ -123,6 +123,64 @@ describe("auth", () => {
     expect(respuesta.body.mensaje).toMatch(/cerrada/i);
   });
 
+  it("solo permite login con correo corporativo @aquachile.cl", async () => {
+    const externo = await entorno.api
+      .post("/api/auth/login")
+      .send({ email: "persona@correo.cl", password: "AquaChile2026!" });
+    expect(externo.status).toBe(403);
+    expect(externo.body.error).toMatch(/@aquachile\.cl/);
+
+    const otroDominio = await entorno.api.post("/api/auth/entra").send({
+      email: "analista@aquachile.com",
+    });
+    expect(otroDominio.status).toBe(403);
+  });
+
+  it("simula el acceso con Entra ID para cuentas corporativas activas", async () => {
+    const respuesta = await entorno.api
+      .post("/api/auth/entra")
+      .send({ email: "Analista@AquaChile.cl" });
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.accessToken).toEqual(expect.any(String));
+    expect(respuesta.body.proveedor).toMatch(/Entra ID/i);
+    expect(respuesta.body.usuario).toMatchObject({
+      email: "analista@aquachile.cl",
+      rol: "ANALISTA",
+    });
+    expect(respuesta.headers["set-cookie"].join(";")).toContain("aq_refresh=");
+
+    const me = await entorno.api
+      .get("/api/auth/me")
+      .set("Authorization", `Bearer ${respuesta.body.accessToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body.usuario.rol).toBe("ANALISTA");
+  });
+
+  it("rechaza Entra ID con correo inválido, cuenta inexistente o deshabilitada", async () => {
+    const invalido = await entorno.api
+      .post("/api/auth/entra")
+      .send({ email: "no-es-correo" });
+    expect(invalido.status).toBe(400);
+
+    const inexistente = await entorno.api
+      .post("/api/auth/entra")
+      .send({ email: "desconocido@aquachile.cl" });
+    expect(inexistente.status).toBe(401);
+
+    await entorno.db.query(
+      "UPDATE usuarios SET activo = FALSE WHERE email = $1",
+      ["evaluador@aquachile.cl"],
+    );
+    const deshabilitada = await entorno.api
+      .post("/api/auth/entra")
+      .send({ email: "evaluador@aquachile.cl" });
+    expect(deshabilitada.status).toBe(403);
+    await entorno.db.query(
+      "UPDATE usuarios SET activo = TRUE WHERE email = $1",
+      ["evaluador@aquachile.cl"],
+    );
+  });
+
   it("me falla si el usuario fue eliminado después del login", async () => {
     const login = await entorno.api
       .post("/api/auth/login")

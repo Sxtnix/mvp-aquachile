@@ -136,10 +136,49 @@ Además de las mejoras anteriores, la entrega final incorpora:
   lo consultan en modo solo lectura.
 - **Panel de gestión de jefatura** en el dashboard: filtros del proceso, carga
   por responsable y detección de casos vencidos o atrasados.
-- **224 pruebas frontend** y **95 pruebas backend**, ambas con cobertura
+- **Indicadores de jefatura:** postulaciones, pendientes, entrevistas agendadas,
+  en curso y finalizadas.
+- **Entra ID simulado** con validación del dominio corporativo `@aquachile.cl`
+  en el login tradicional y en el federado.
+- **Carpeta privada completa** por postulación: currículum, informe
+  psicolaboral y transcripción/notas, con validación de formato, firma, tamaño,
+  autorización de transcripción y descarga restringida.
+- **Tutorial guiado por rol** accesible desde la barra superior.
+- **240 pruebas frontend** y **103 pruebas backend**, ambas con cobertura
   superior al 85%.
 - **7 ajustes de experiencia:** menos espacios vacíos, filtros unidos en una
   fila, buscadores expandibles, renombre a “Departamento”, logo en el botón
   hamburguesa, zonas vacías completadas y menús más consistentes.
 - **Despliegue local** documentado, con `Dockerfile` y `render.yaml` como
   alternativas.
+
+---
+
+## 7. Registro de correcciones y evidencias EFT 2026
+
+| Corrección | Responsable | Evidencia |
+|---|---|---|
+| Validación de dominio corporativo `@aquachile.cl` en login y Entra ID simulado | Diego Andrés Díaz H. (autor único registrado en Git) | `backend/src/routes/auth.js`, `LoginPage.jsx`, `backend/tests/auth.test.js`, `LoginPage.test.jsx` |
+| Carpeta privada con CV, informe psicolaboral y transcripción | Diego Andrés Díaz H. | `documentos_carpeta` en `schema.sql`, `CarpetaPrivada.jsx`, `postulaciones.test.js`, `PostulacionesPage.test.jsx` |
+| Validación de formato, firma y tamaño de documentos | Diego Andrés Díaz H. | `validarDocumento` en `services/cv.js`, pruebas de carpeta privada |
+| Autorización obligatoria y bloqueo de descarga de transcripción sin autorización | Diego Andrés Díaz H. | `postulaciones.js`, `CarpetaPrivada.jsx`, pruebas de `403` |
+| Tutorial guiado para perfiles internos | Diego Andrés Díaz H. | `TutorialGuiado.jsx`, `TutorialGuiado.test.jsx`, `Layout.jsx` |
+| Cinco indicadores de jefatura | Diego Andrés Díaz H. | `PanelJefatura.jsx`, `PanelJefatura.test.jsx` |
+| Actualización de documentación y cobertura | Diego Andrés Díaz H. | `readme.md`, `docs/*.md`, `docs/evidencias/cobertura*.txt` |
+| Google Calendar/Meet | No implementado por decisión del usuario | Exclusión documentada en `readme.md`, `MANUAL_USUARIO.md`, `INTEGRACION.md`, `DESPLIEGUE.md` y `ERS.md` |
+
+La identidad y el volumen de contribuciones se pueden verificar con
+`git shortlog -sne --all`; el resultado está en
+[`evidencias/contribuciones.txt`](evidencias/contribuciones.txt). No se
+atribuyen aportes a personas que no aparecen en el historial.
+
+### Evidencias de pruebas
+
+- Frontend: **240 pruebas** en 29 archivos; cobertura **94.06% statements,
+  85.56% branches, 95.07% functions, 95.88% lines**.
+- Backend: **103 pruebas** en 11 archivos; cobertura **98.36% statements,
+  87.41% branches, 96.73% functions, 98.85% lines**.
+- Salidas completas en [`evidencias/cobertura.txt`](evidencias/cobertura.txt) y
+  [`evidencias/cobertura-backend.txt`](evidencias/cobertura-backend.txt).
+- Capturas de interfaz en `docs/evidencias/`, incluidas las pantallas nuevas de
+  Entra, carpeta privada, tutorial e indicadores de jefatura.

@@ -80,6 +80,63 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText(/correo electrónico/i)).toBeEnabled();
   });
 
+  it("inicia sesión con Entra ID simulado y dominio corporativo", async () => {
+    const { servicio } = pintar();
+
+    expect(
+      await screen.findByRole("heading", { name: /entra id \(simulado\)/i }),
+    ).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByLabelText(/correo corporativo entra id/i),
+      { target: { value: "  EVALUADOR@AquaChile.cl  " } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /acceder con entra id/i }),
+    );
+
+    expect(await screen.findByText("Panel interno")).toBeInTheDocument();
+    expect(servicio.iniciarSesionEntra).toHaveBeenCalledWith(
+      "evaluador@aquachile.cl",
+    );
+    expect(servicio.cargarTodo).toHaveBeenCalled();
+  });
+
+  it("rechaza Entra ID con dominio externo sin llamar al backend", async () => {
+    const { servicio } = pintar();
+
+    fireEvent.change(
+      await screen.findByLabelText(/correo corporativo entra id/i),
+      { target: { value: "persona@correo.cl" } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /acceder con entra id/i }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /@aquachile\.cl/i,
+    );
+    expect(servicio.iniciarSesionEntra).not.toHaveBeenCalled();
+  });
+
+  it("muestra el error cuando Entra ID no encuentra una cuenta activa", async () => {
+    const servicio = servicioAnonimo({
+      iniciarSesionEntra: vi
+        .fn()
+        .mockRejectedValue(
+          new Error("No existe una cuenta corporativa activa asociada a este correo."),
+        ),
+    });
+    pintar(servicio);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /acceder con entra id/i }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /no existe una cuenta corporativa activa/i,
+    );
+  });
+
   it("redirige al panel si la sesión ya está activa", async () => {
     pintar(crearServicioFalso());
     expect(await screen.findByText("Panel interno")).toBeInTheDocument();

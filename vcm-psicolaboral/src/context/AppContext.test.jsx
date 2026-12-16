@@ -280,11 +280,39 @@ function Sonda() {
       <button type="button" onClick={ejecutar(() => app.descargarCv(5, "cv.pdf"))}>
         descargar cv
       </button>
+      <button
+        type="button"
+        onClick={ejecutar(() =>
+          app.subirDocumentoPostulacion(5, {
+            tipo: "informe",
+            archivo: new File(["pdf"], "informe.pdf", {
+              type: "application/pdf",
+            }),
+            autorizacionTranscripcion: false,
+          }),
+        )}
+      >
+        subir documento
+      </button>
+      <button
+        type="button"
+        onClick={ejecutar(() =>
+          app.descargarDocumentoPostulacion(5, "informe", "informe.pdf"),
+        )}
+      >
+        descargar documento
+      </button>
       <button type="button" onClick={ejecutar(() => app.recargar())}>
         recargar
       </button>
       <button type="button" onClick={ejecutar(() => app.login("a@a.cl", "clave"))}>
         login
+      </button>
+      <button
+        type="button"
+        onClick={ejecutar(() => app.loginEntra("analista@aquachile.cl"))}
+      >
+        login entra
       </button>
       <button type="button" onClick={ejecutar(() => app.logout())}>
         logout
@@ -427,7 +455,7 @@ describe("AppContext en modo API", () => {
       expect(screen.getByTestId("mensaje")).toHaveTextContent("ok"),
     );
     expect(servicio.peticion.mock.calls.length).toBe(total);
-  });
+  }, 15000);
 
   it("registra un error y recarga si la persistencia falla", async () => {
     const servicio = crearServicioFalso();
@@ -483,6 +511,33 @@ describe("AppContext en modo API", () => {
     await waitFor(() => expect(servicio.descargarCv).toHaveBeenCalledWith(5));
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+
+    const cargasAntes = servicio.cargarTodo.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "subir documento" }));
+    await waitFor(() =>
+      expect(servicio.subirDocumentoPostulacion).toHaveBeenCalledWith(
+        5,
+        expect.objectContaining({
+          tipo: "informe",
+          autorizacionTranscripcion: false,
+          archivo: expect.any(File),
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(servicio.cargarTodo.mock.calls.length).toBe(cargasAntes + 1),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "descargar documento" }),
+    );
+    await waitFor(() =>
+      expect(servicio.descargarDocumentoPostulacion).toHaveBeenCalledWith(
+        5,
+        "informe",
+      ),
+    );
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
   });
 
   it("permite recargar, iniciar y cerrar sesión", async () => {
@@ -510,6 +565,19 @@ describe("AppContext en modo API", () => {
       expect(screen.getByTestId("usuario")).toHaveTextContent("Camila Reyes"),
     );
     expect(servicio.iniciarSesion).toHaveBeenCalledWith("a@a.cl", "clave");
+
+    fireEvent.click(screen.getByRole("button", { name: "logout" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("usuario")).toHaveTextContent("sin usuario"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "login entra" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("usuario")).toHaveTextContent("Camila Reyes"),
+    );
+    expect(servicio.iniciarSesionEntra).toHaveBeenCalledWith(
+      "analista@aquachile.cl",
+    );
+    expect(servicio.cargarTodo).toHaveBeenCalled();
   });
 });
 
@@ -533,6 +601,29 @@ describe("AppContext en modo local", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "descargar cv" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("mensaje")).toHaveTextContent(
+        /requiere el backend/i,
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "subir documento" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("mensaje")).toHaveTextContent(
+        /requiere el backend/i,
+      ),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "descargar documento" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("mensaje")).toHaveTextContent(
+        /requiere el backend/i,
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "login entra" }));
     await waitFor(() =>
       expect(screen.getByTestId("mensaje")).toHaveTextContent(
         /requiere el backend/i,

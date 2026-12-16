@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: AquaChile — API de Reclutamiento y Evaluación Psicolaboral
-  version: 1.0.0
+  version: 1.1.0
   description: |
     API REST del MVP de reclutamiento de AquaChile. Centraliza candidatos,
     ofertas laborales, postulaciones, currículums, solicitudes, evaluaciones
@@ -9,6 +9,15 @@ info:
 
     **Seguridad:** los endpoints internos requieren `Authorization: Bearer <accessToken>`.
     El refresh token viaja en una cookie HttpOnly y se renueva en `POST /api/auth/refresh`.
+    Solo se aceptan cuentas con dominio corporativo `@aquachile.cl`.
+
+    **Entra ID:** `POST /api/auth/entra` simula el inicio de sesión federado con
+    Microsoft Entra ID. Valida el dominio corporativo, la cuenta activa y emite la
+    misma sesión JWT. No hay registro real de aplicaciones en Azure.
+
+    **Carpeta privada:** cada postulación puede contener currículum, informe
+    psicolaboral y transcripción o notas de entrevista. Los documentos se guardan
+    en `BYTEA` con SHA-256 y solo se descargan con sesión autorizada.
 
     **IA:** el análisis con Groq es orientativo y queda pendiente de revisión humana.
   contact:
@@ -67,6 +76,37 @@ components:
       properties:
         email: { type: string, example: analista@aquachile.cl }
         password: { type: string, example: AquaChile2026! }
+    EntraRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          example: analista@aquachile.cl
+          description: Cuenta corporativa activa con dominio `@aquachile.cl`.
+    EntraResponse:
+      allOf:
+        - $ref: '#/components/schemas/LoginResponse'
+        - type: object
+          properties:
+            proveedor:
+              type: string
+              example: Entra ID (simulado)
+    Documento:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        tipo: { type: string, enum: [informe, transcripcion] }
+        nombreOriginal: { type: string, example: informe-psicolaboral.pdf }
+        mime: { type: string, example: application/pdf }
+        tamano: { type: integer, example: 48211 }
+        sha256: { type: string, example: 9f2c... }
+        autorizacionTranscripcion:
+          type: boolean
+          description: Solo aplica a la transcripción; debe ser `true` para descargarla.
+        subidoPor: { type: string, example: Valeria Ospina }
+        subidoEn: { type: string, format: date-time }
     Notificacion:
       type: object
       properties:
@@ -287,6 +327,44 @@ paths:
               schema: { $ref: '#/components/schemas/LoginResponse' }
         '401':
           description: Credenciales incorrectas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: El correo no pertenece al dominio corporativo o la cuenta está deshabilitada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /auth/entra:
+    post:
+      tags: [Autenticación]
+      summary: Simula el inicio de sesión federado con Microsoft Entra ID
+      description: |
+        Validación funcional de Entra ID sin registro real en Azure. Solo acepta
+        correos activos con dominio `@aquachile.cl` y emite la misma sesión JWT
+        que el login tradicional (access token + refresh en cookie HttpOnly).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntraRequest' }
+      responses:
+        '200':
+          description: Sesión iniciada con identidad corporativa simulada.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntraResponse' }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '401':
+          description: No existe una cuenta corporativa activa asociada al correo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Dominio no corporativo o cuenta deshabilitada.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -757,6 +835,81 @@ paths:
               schema: { type: string, format: binary }
             application/vnd.openxmlformats-officedocument.wordprocessingml.document:
               schema: { type: string, format: binary }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /postulaciones/{id}/documentos:
+    post:
+      tags: [Postulaciones]
+      summary: Sube o reemplaza un documento de la carpeta privada
+      description: |
+        Solo ANALISTA o el EVALUADOR asignado al candidato. El campo `tipo`
+        determina la validación: el informe acepta PDF/DOC/DOCX y la transcripción
+        acepta PDF/DOC/DOCX/TXT. Ambos se validan por firma real y tamaño máximo
+        de 5 MB. La transcripción exige `autorizacionTranscripcion=true`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [tipo, archivo]
+              properties:
+                tipo: { type: string, enum: [informe, transcripcion] }
+                archivo:
+                  type: string
+                  format: binary
+                  description: PDF/DOC/DOCX para informe; PDF/DOC/DOCX/TXT para transcripción; hasta 5 MB.
+                autorizacionTranscripcion:
+                  type: boolean
+                  description: Obligatorio y verdadero cuando `tipo=transcripcion`.
+      responses:
+        '201':
+          description: Documento guardado en la carpeta privada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  datos: { $ref: '#/components/schemas/Documento' }
+                  mensaje: { type: string }
+        '400': { $ref: '#/components/responses/Invalido' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '413': { description: El archivo supera los 5 MB. }
+        '422': { description: Extensión no permitida o contenido que no coincide con la firma. }
+  /postulaciones/{id}/documentos/{tipo}:
+    get:
+      tags: [Postulaciones]
+      summary: Descarga privada del informe o la transcripción
+      description: |
+        Solo ANALISTA o el EVALUADOR asignado. La transcripción se bloquea con
+        `403` si no tiene autorización registrada. La respuesta se entrega como
+        adjunto con `Cache-Control: private, no-store`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer } }
+        - { in: path, name: tipo, required: true, schema: { type: string, enum: [informe, transcripcion] } }
+      responses:
+        '200':
+          description: Archivo del documento
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, example: private, no-store }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+            application/msword:
+              schema: { type: string, format: binary }
+            text/plain:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/Invalido' }
         '403': { $ref: '#/components/responses/SinPermiso' }
         '404': { $ref: '#/components/responses/NoEncontrado' }
 

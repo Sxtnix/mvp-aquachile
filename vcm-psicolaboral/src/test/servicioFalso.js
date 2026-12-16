@@ -146,6 +146,9 @@ export const DATOS_DEMO = {
       tieneCv: true,
       carpeta: "CV-2026-000005-VALENTINA-ROJAS",
       archivo: { nombreOriginal: "cv-valentina.pdf", mime: "application/pdf" },
+      documentos: { informe: null, transcripcion: null },
+      tieneInforme: false,
+      tieneTranscripcion: false,
       candidato: { id: 1, nombre: "Valentina Rojas", correo: "valentina.rojas@correo.cl" },
       oferta: { id: 1, cargo: "Analista de Calidad", departamento: "Calidad" },
     },
@@ -197,6 +200,7 @@ export function crearServicioFalso(overrides = {}) {
     modo: "api",
     refrescarSesion: vi.fn().mockResolvedValue(USUARIO_DEMO),
     iniciarSesion: vi.fn().mockResolvedValue(USUARIO_DEMO),
+    iniciarSesionEntra: vi.fn().mockResolvedValue(USUARIO_DEMO),
     cerrarSesion: vi.fn().mockResolvedValue(undefined),
     cargarOfertasPublicas: vi.fn().mockResolvedValue([DATOS_DEMO.ofertas[0]]),
     cargarTodo: vi.fn().mockResolvedValue(DATOS_DEMO),
@@ -215,6 +219,18 @@ export function crearServicioFalso(overrides = {}) {
     descargarCv: vi
       .fn()
       .mockResolvedValue(new Blob(["pdf"], { type: "application/pdf" })),
+    subirDocumentoPostulacion: vi.fn().mockResolvedValue({
+      id: 11,
+      tipo: "informe",
+      nombreOriginal: "informe.pdf",
+      mime: "application/pdf",
+      tamano: 1024,
+      autorizacionTranscripcion: false,
+      subidoPor: "Camila Reyes",
+    }),
+    descargarDocumentoPostulacion: vi
+      .fn()
+      .mockResolvedValue(new Blob(["doc"], { type: "application/pdf" })),
     listarNotificaciones: vi.fn().mockResolvedValue(NOTIFICACIONES_DEMO),
     estadoCorreos: vi.fn().mockResolvedValue({
       proveedor: "Resend",

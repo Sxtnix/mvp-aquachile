@@ -7,8 +7,8 @@ Se probaron por separado **frontend** y **backend**, con umbral mínimo de
 
 | Suite | Herramientas | Pruebas | Enfoque |
 |---|---|---|---|
-| Frontend | Vitest + Testing Library + jsdom | **224** | Componentes, páginas, Kanban, panel de jefatura, rutas protegidas, cliente REST, contexto API/local, IA y CV |
-| Backend | Vitest + Supertest + PGlite en memoria | **95** | Auth, roles, CRUD, postulaciones multipart, CV privado, IA, dashboard y errores |
+| Frontend | Vitest + Testing Library + jsdom | **240** | Componentes, páginas, Kanban, panel de jefatura, carpeta privada, tutorial, Entra ID, rutas protegidas, cliente REST, contexto API/local, IA y CV |
+| Backend | Vitest + Supertest + PGlite en memoria | **103** | Auth y dominio corporativo, Entra ID, roles, CRUD, postulaciones multipart, carpeta privada, IA, dashboard y errores |
 
 ## 2. Cómo ejecutar
 
@@ -31,24 +31,24 @@ La cobertura HTML se genera en `coverage/` de cada proyecto.
 ## 3. Resultado frontend
 
 ```
-Test Files  28 passed (28)
-     Tests  224 passed (224)
+Test Files  29 passed (29)
+     Tests  240 passed (240)
 ```
 
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |   93.3 |    85.5 |   93.93 |   95.22
- src/api           |  87.59 |    76.92 |   88.88 |   90.51
- src/components    |  87.01 |    85.84 |   85.71 |    91.3
- src/context       |  94.52 |    81.04 |     100 |   97.22
- src/pages         |  91.11 |     82.3 |   89.05 |   93.46
+All files          |  94.06 |    85.56 |   95.07 |   95.88
+ src/api           |  88.57 |    77.77 |   90.32 |   91.33
+ src/components    |     98 |    88.88 |      96 |   99.12
+ src/context       |  94.91 |    81.36 |     100 |   97.43
+ src/pages         |  91.96 |    83.04 |   90.84 |   94.29
  src/utils         |  95.42 |    91.53 |     100 |   95.84
 
-Statements   : 93.3% (1227/1315)
-Branches     : 85.5% (1133/1325)
-Functions    : 93.93% (341/363)
-Lines        : 95.22% (1136/1193)
+Statements   : 94.06% (1380/1467)
+Branches     : 85.56% (1239/1448)
+Functions    : 95.07% (386/406)
+Lines        : 95.88% (1283/1338)
 ```
 
 Cumple el mínimo de 85% en las cuatro métricas.
@@ -65,20 +65,23 @@ Cumple el mínimo de 85% en las cuatro métricas.
 - Tolerancia a fallos parciales.
 - Postulación `multipart/form-data` con un `File` real.
 - Descarga de CV como `blob`, análisis y revisión de IA.
+- Login con Entra ID simulado, subida y descarga de documentos de carpeta
+  privada (`multipart` y `blob`).
 
 **Contexto (`src/context/AppContext.test.jsx`)**
 - Hidratación de sesión y datos desde el servicio API.
 - Persistencia de todas las mutaciones con verbo y ruta correctos.
 - Manejo de error de persistencia y recarga.
 - Postulación pública, análisis IA, revisión y descarga de CV.
+- Subida y descarga de informe/transcripción, login tradicional y Entra ID.
 - Login, logout y recarga.
 - Modo local: datos demo y rechazo explícito de funciones que requieren API.
 - Perfil evaluador (filtrado de solicitudes) y rol desconocido (jefatura).
 
 **Rutas y sesión**
 - `RutaProtegida`: estado de carga, redirección a login y contenido autorizado.
-- `LoginPage`: formulario, cuentas demo, login exitoso, error y redirección si
-  ya hay sesión.
+- `LoginPage`: formulario, cuentas demo, login exitoso, error, redirección si
+  ya hay sesión y acceso con Entra ID (dominio, cuenta inexistente y error).
 - `App` en modo API: sesión real, enlace a postulaciones, cierre de sesión y
   portal público.
 
@@ -90,7 +93,11 @@ Cumple el mínimo de 85% en las cuatro métricas.
 - Portal público: ofertas vigentes, filtros, cierre próximo, vacío y limpieza.
 - Postulación: validaciones, archivo real, folio, carpeta y oferta no
   disponible.
-- Postulaciones: tabla, carpeta, descarga, error de descarga y modo local.
+- Postulaciones: tabla, carpeta, descarga, error de descarga, carpeta privada
+  desplegable, subida de informe/transcripción, autorización obligatoria,
+  límite de 5 MB y modo local.
+- Tutorial guiado: pasos por rol, avance, navegación, cierre con `Esc`, enlace
+  activo y apertura desde `Layout`.
 - Notificaciones: bitácora Resend, resumen, filtros, envío de prueba,
   destinatario opcional, error de envío, restricción para evaluador y modo
   local sin backend.
@@ -101,14 +108,15 @@ Cumple el mínimo de 85% en las cuatro métricas.
   valores por defecto, modo solo consulta y movimiento por selector o arrastre
   para el evaluador.
 - Panel de jefatura: filtros por texto, estado, familia, responsable y fechas;
-  resumen de casos activos y vencidos; carga por responsable; casos vencidos por
-  entrevista pasada o más de 30 días abiertos; estados vacíos y limpieza de
-  filtros. El dashboard lo muestra solo con perfil jefatura.
+  cinco indicadores (postulaciones, pendientes, entrevistas agendadas, en curso
+  y finalizadas); resumen de casos activos y vencidos; carga por responsable;
+  casos vencidos por entrevista pasada o más de 30 días abiertos; estados vacíos
+  y limpieza de filtros. El dashboard lo muestra solo con perfil jefatura.
 - IA: análisis completo, generación, revisión humana, errores, IA no
   configurada, sin currículum y casos límite.
 - Componentes: `BuscadorExpandible`, `BarraFiltros`, `BandejaSolicitudes`,
-  `TableroSolicitudes`, `PanelJefatura`, `AnalisisIa`, `EtiquetaEstado`,
-  `AvisoSimulacion`.
+  `TableroSolicitudes`, `PanelJefatura`, `CarpetaPrivada`, `TutorialGuiado`,
+  `AnalisisIa`, `EtiquetaEstado`, `AvisoSimulacion`.
 
 **Utilidades**
 - Fechas ISO, diferencias, formato y fechas futuras.
@@ -121,18 +129,18 @@ Cumple el mínimo de 85% en las cuatro métricas.
 
 ```
 Test Files  11 passed (11)
-     Tests  95 passed (95)
+     Tests  103 passed (103)
 ```
 
 ```
 File               | % Stmts | % Branch | % Funcs | % Lines
 -------------------|---------|----------|---------|--------
-All files          |   98.32 |    87.06 |   96.51 |   98.74
+All files          |   98.36 |    87.41 |   96.73 |   98.85
 
-Statements   : 98.32% (823/837)
-Branches     : 87.06% (471/541)
-Functions    : 96.51% (166/172)
-Lines        : 98.74% (788/798)
+Statements   : 98.36% (900/915)
+Branches     : 87.41% (528/604)
+Functions    : 96.73% (178/184)
+Lines        : 98.85% (863/873)
 ```
 
 Cumple el mínimo de 85% en las cuatro métricas.
@@ -140,8 +148,10 @@ Cumple el mínimo de 85% en las cuatro métricas.
 ### Escenarios backend relevantes
 
 - **Autenticación:** login válido, credenciales incorrectas, formato inválido,
-  cuenta deshabilitada, refresh con rotación, logout, `/me`, token inválido y
-  usuario deshabilitado después del login.
+  cuenta deshabilitada, rechazo de dominios distintos de `@aquachile.cl`,
+  **Entra ID simulado** (éxito, correo inválido, cuenta inexistente y cuenta
+  deshabilitada), refresh con rotación, logout, `/me`, token inválido y usuario
+  deshabilitado después del login.
 - **Roles:** analista administra; evaluador solo sus solicitudes; jefatura
   consulta sin modificar; `403` cuando corresponde.
 - **Candidatos:** listado, filtros, CRUD, duplicados, validación, 404 y 400.
@@ -155,6 +165,10 @@ Cumple el mínimo de 85% en las cuatro métricas.
   formatos y firmas inválidas, tamaño, oferta vencida y consulta por folio.
 - **CV privado:** descarga autorizada, `Content-Disposition`, `no-store`,
   restricciones para jefatura y evaluador no asignado.
+- **Carpeta privada:** subida y reemplazo de informe (PDF/DOC/DOCX) y
+  transcripción (PDF/DOC/DOCX/TXT), validación de tipo, extensión, firma,
+  tamaño, autorización obligatoria, descarga con control de acceso, bloqueo de
+  transcripción sin autorización y `404` cuando falta el documento.
 - **IA:** estado de configuración, generación con Groq mockeado, consulta,
   revisión humana, falta de key (`503`), solicitud sin CV (`422`) y permisos.
 - **Dashboard:** métricas globales, filtrado del evaluador, jefatura y salud.
@@ -230,6 +244,10 @@ frontend-backend-base-IA-CV-correo sin exponer la API key en el repositorio.
   escaneados como imagen pueden producir resultados limitados.
 - No se automatizó un navegador real (E2E con Playwright); se cubrió con
   Testing Library y pruebas de humo manuales.
+- Entra ID es una simulación funcional: los tests validan dominio, cuenta y
+  emisión de sesión, no la federación real con Microsoft.
+- Google Calendar/Meet no se probó porque la integración fue cancelada por
+  decisión del usuario y está fuera del alcance.
 - La entrega final de Resend depende de que el dominio/remitente esté validado
   en la cuenta y de la cuota disponible; el sistema registra el error y no
   bloquea el proceso de reclutamiento.
